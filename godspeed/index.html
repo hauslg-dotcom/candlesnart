@@ -49,6 +49,7 @@ body.play #menu{display:none}
 #menu>p{max-width:46ch;font-size:18px;margin:10px 0 18px}
 .row{display:flex;flex-wrap:wrap;gap:10px}
 #start{background:var(--red);color:#fff;font-size:20px;padding:12px 30px}#god{background:var(--gold);color:var(--ink)}
+#sensl{display:flex;align-items:center;gap:12px;margin-top:16px;font-weight:600}#sens{width:min(260px,45vw);height:32px;accent-color:var(--gold);cursor:pointer}
 .q{background:#fff3dc26}
 details{margin-top:16px;max-width:980px}summary{cursor:pointer;font-weight:600;padding:10px 0}
 #keys{display:grid;grid-template-columns:repeat(auto-fit,minmax(215px,1fr));gap:4px 22px;font-size:15px}
@@ -87,6 +88,7 @@ details{margin-top:16px;max-width:980px}summary{cursor:pointer;font-weight:600;p
  <h1>Godspeed</h1>
  <p id="lead">Run. Fly. Break the sky. Your aura grows as you do: every metre you cover at speed turns into divinity, and divinity turns into power.</p>
  <div class="row"><button id="start" disabled>Loading city</button><button id="god">Start as a god</button><button id="mapb" class="q">World map</button><button id="qual" class="q">Graphics: high</button><button id="snd" class="q">Sound: on</button><button id="reset" class="q">Reset progress</button></div>
+ <label id="sensl">Turn speed <input id="sens" type="range" min=".25" max="4" step=".05"> <span id="sensv"></span></label>
  <details id="keyhelp"><summary>Controls</summary><div id="keys"></div></details>
  <details><summary>Feats <span id="fc"></span></summary><div id="feats"></div></details>
 </div>

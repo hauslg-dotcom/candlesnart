@@ -28,7 +28,7 @@ const FEATS = {
   mach: 'Break the sound barrier', water: 'Run on water', climb: 'Run up a tower', space: 'Leave the atmosphere',
   chain: 'Fly through 10 gates in a row', smash: 'Level 100 buildings', titan: 'Fell a colossus', moon: 'Shatter the moon', mach10: 'Reach Mach 10', punch: 'Throw a full power punch', sea: 'Split the sea', cloud: 'Punch a hole in the clouds', god: 'Become a god', beyond: 'Pass God', omega: 'Reach Omega', escape: 'Reach escape velocity', combo: 'Build a 100 combo', marks: 'Find every landmark', titan3: 'Fell three colossi', time: 'Break the time barrier', ages: 'Visit every age', swing: 'Ten swings without touching down', glide: 'Glide for 30 seconds'
 };
-const S = Object.assign({ rank: 0, xp: 0, asc: 0, smashed: 0, feats: {}, found: {}, ages: {}, best: 0, titans: 0, quality: touch ? 'low' : 'high', sound: true }, load());
+const S = Object.assign({ rank: 0, xp: 0, asc: 0, smashed: 0, feats: {}, found: {}, ages: {}, best: 0, titans: 0, sens: 1, quality: touch ? 'low' : 'high', sound: true }, load());
 if (S.v !== 3) { if (S.rank === GOD) { const up = min(S.asc, LAST - GOD); S.rank += up; S.asc -= up; } S.v = 3; } // old ascensions become the new ranks
 function load() { try { return JSON.parse(localStorage.getItem('godspeed')) || {}; } catch { return {}; } }
 function save() { try { localStorage.setItem('godspeed', JSON.stringify(S)); } catch {} }
@@ -374,7 +374,7 @@ const orbV = V(), orbs = new Grid(low ? 13 : 25, 2, new THREE.OctahedronGeometry
 const grids = [city, ground, trees, cranes, ships, roofs, lamps, orbs], onCity = [roofs, trees, orbs];
 const refill = (g, c) => { if (g.own[g.slot(c.cx, c.cz)] === c.cx + ',' + c.cz) g.fill(c); };
 // Distant stand-ins so landmarks show long before their cells stream in
-const farMarks = MARKS.map(m => { const h = m.n === 'Mount Ember' ? new THREE.CylinderGeometry(110, 900, 780, 9) : m.n === 'Great Ziggurat' ? new THREE.CylinderGeometry(60, 700, 520, 4, 5).rotateY(PI / 4) : m.n === 'Frost Crown' ? mergeGeometries(Array.from({ length: 22 }, (_, i) => { const a = i / 22 * 6.283, h = 380 + 400 * hash(i, 5); return new THREE.BoxGeometry(48, h, 48).translate(cos(a) * (330 + 90 * hash(i, 9)), h / 2, sin(a) * (330 + 90 * hash(i, 9))); })) : m.n === 'Skyfall Cliffs' ? new THREE.BoxGeometry(1200, 520, 1200) : m.n === 'Temple of Echoes' ? new THREE.CylinderGeometry(60, 420, 270, 4).rotateY(PI / 4) : new THREE.BoxGeometry(m.r ? 210 : 74, 800, m.r ? 210 : 70), o = new THREE.Mesh(h.parameters?.height ? h.translate(0, h.parameters.height / 2, 0) : h, new THREE.MeshBasicMaterial({ fog: false })); o.userData.c = new THREE.Color( ['#8c9a98', '#3a5a78', '#b0713f', '#a9c8dc', '#8d8a5a', '#3a2622'][m.b]); o.frustumCulled = false; scene.add(o); return o; });
+const farMarks = MARKS.map(m => { const h = m.n === 'Mount Ember' ? new THREE.CylinderGeometry(110, 900, 780, 9) : m.n === 'Great Ziggurat' ? new THREE.CylinderGeometry(60, 700, 520, 4, 5).rotateY(PI / 4) : m.n === 'Frost Crown' ? mergeGeometries(Array.from({ length: 22 }, (_, i) => { const a = i / 22 * 6.283, h = 380 + 400 * hash(i, 5); return new THREE.BoxGeometry(48, h, 48).translate(cos(a) * (330 + 90 * hash(i, 9)), h / 2, sin(a) * (330 + 90 * hash(i, 9))); })) : m.n === 'Skyfall Cliffs' ? new THREE.BoxGeometry(1200, 520, 1200) : m.n === 'Temple of Echoes' ? new THREE.CylinderGeometry(60, 420, 270, 4).rotateY(PI / 4) : new THREE.BoxGeometry(m.r ? 210 : 74, 800, m.r ? 210 : 70), o = new THREE.Mesh(h.parameters?.height ? h.translate(0, h.parameters.height / 2, 0) : h, new THREE.MeshBasicMaterial({ fog: false })); o.userData.c = new THREE.Color( ['#8c9a98', '#3a5a78', '#b0713f', '#a9c8dc', '#8d8a5a', '#3a2622'][m.b]); o.frustumCulled = false; o.visible = false; scene.add(o); return o; }); // placed once play starts
 
 /* ---------- sky, sea and far ground ---------- */
 const SKIES = [
@@ -617,7 +617,7 @@ let running = false, shake = 0, demo = 0, simT = 0, camDist = 9;
 }
 
 /* ---------- input ---------- */
-const keys = {}, stick = { x: 0, y: 0 }, gp = { x: 0, y: 0, prev: [], sel: 0, live: false, boost: false }; let edge = 0; let locked = false, drag = null, touchBoost = false, firing = false, punching = false;
+const keys = {}, stick = { x: 0, y: 0 }, gp = { x: 0, y: 0, prev: [], sel: 0, live: false, boost: false }; let edge = 0, autoRun = false; let locked = false, drag = null, touchBoost = false, firing = false, punching = false;
 const ABIL = [
   { id: 'blink', k: 'E', n: 'Blink', r: 0, cd: .7, f: blink }, { id: 'slam', k: 'Q', n: 'Slam', r: 0, cd: 1.2, f: slam },
   { id: 'beam', k: 'RMB', code: 'KeyZ', n: 'Sunbeam', r: 1, hold: 1 }, { id: 'slow', k: 'R', n: 'Slow time', r: 2, cd: 11, f: () => { P.slow = 6; tone(600, .9, .25, 'sine', 90); } },
@@ -651,6 +651,8 @@ addEventListener('keydown', e => {
   if (e.repeat) return; keys[e.code] = true;
   if (e.code === 'KeyF') toggleFly();
   if (e.code === 'Space') jump();
+  if (e.code === 'KeyL') { autoRun = !autoRun; toast('', autoRun ? 'Auto-run on. Press L to stop.' : 'Auto-run off'); } else if (e.code === 'KeyS' || e.code === 'ArrowDown') autoRun = false;
+  if (e.code === 'BracketLeft' || e.code === 'BracketRight') { setSens(S.sens + (e.code === 'BracketRight' ? .25 : -.25)); toast('', `Turn speed ${Math.round(S.sens * 100)}%`); }
   if (e.code === 'KeyT') nextSky();
   if (e.code === 'KeyV') view();
   if (e.code === 'KeyZ') firing = true;
@@ -669,15 +671,17 @@ cv.addEventListener('pointerdown', e => {
   if (e.pointerType === 'mouse') { if (!locked) lock(); if (e.button === 2) { firing = true; return; } if (e.button) return; punching = true; if (locked) return; }
   if (!drag) { drag = { id: e.pointerId, x: e.clientX, y: e.clientY }; try { cv.setPointerCapture(e.pointerId); } catch {} }
 });
+// Trackpads run out of room, so quick swipes turn further than slow ones
+const swipe = (dx, dy, k) => look(dx, dy, k * S.sens * (1 + min(1.2, hypot(dx, dy) / 35)));
 const look = (dx, dy, k) => { P.yaw -= dx * k; P.pitch = clamp(P.pitch - dy * k, -1.5, 1.5); };
 addEventListener('pointermove', e => {
-  if (locked) look(e.movementX, e.movementY, .0022);
-  else if (e.pointerType === 'mouse' && running && !drag) { if (abs(e.movementX) + abs(e.movementY) < 250) look(e.movementX, e.movementY, .003); edge = e.clientX < innerWidth * .03 ? -1 : e.clientX > innerWidth * .97 ? 1 : 0; } // steer even where the browser refuses to capture the pointer
-  else if (drag && e.pointerId === drag.id) { look(e.clientX - drag.x, e.clientY - drag.y, .005); drag.x = e.clientX; drag.y = e.clientY; }
+  if (locked) swipe(e.movementX, e.movementY, .0042);
+  else if (e.pointerType === 'mouse' && running && !drag) { if (abs(e.movementX) + abs(e.movementY) < 250) swipe(e.movementX, e.movementY, .0045); edge = e.clientX < innerWidth * .03 ? -1 : e.clientX > innerWidth * .97 ? 1 : 0; } // steer even where the browser refuses to capture the pointer
+  else if (drag && e.pointerId === drag.id) { look(e.clientX - drag.x, e.clientY - drag.y, .005 * S.sens); drag.x = e.clientX; drag.y = e.clientY; }
 });
 document.addEventListener('mouseleave', () => { edge = 0; });
 // Two fingers on a trackpad steer too. Notched mouse wheels are left alone.
-addEventListener('wheel', e => { if (!running) return; e.preventDefault(); if (e.deltaMode || (!e.deltaX && abs(e.deltaY) >= 80)) return; look(-e.deltaX, -e.deltaY, .0025); }, { passive: false });
+addEventListener('wheel', e => { if (!running) return; e.preventDefault(); if (e.deltaMode || (!e.deltaX && abs(e.deltaY) >= 80 && !(e.wheelDeltaY % 120))) return; swipe(-e.deltaX, -e.deltaY, .0045); }, { passive: false });
 for (const ev of ['pointerup', 'pointercancel']) addEventListener(ev, e => { if (drag?.id === e.pointerId) drag = null; if (e.pointerType === 'mouse') { if (e.button === 2) firing = false; else if (e.button === 0) punching = false; } });
 { const s = $('stick'), k = s.firstElementChild; let id = null;
   const mv = e => { if (e.pointerId !== id) return; const r = s.getBoundingClientRect(); let x = (e.clientX - r.left - 65) / 50, y = (e.clientY - r.top - 65) / 50; const l = max(1, hypot(x, y)); stick.x = x / l; stick.y = y / l; k.style.transform = `translate(${stick.x * 40}px,${stick.y * 40}px)`; };
@@ -703,8 +707,11 @@ function updPad(dt) {
 }
 
 /* ---------- menu ---------- */
-$('keys').innerHTML = [['W A S D', 'Move'], ['Mouse or trackpad', 'Look and steer. Two fingers also steer'], ['Shift', 'Full speed. Smash buildings from Stormborn'], ['Hold Space', 'Charge a jump. Press in the air to fly'], ['F', 'Fly or drop'], ['Space / C', 'Rise or sink in flight'], ['Hold C', 'On foot: swing. Keep holding to chain swings'], ['Shift in a fall', 'Glide. Look down to dive, up to climb'], ['Sprint flat out', 'Stay near top speed on the ground to break through time'], ['Y', 'Web zip to where you aim'], ['U', 'Rewind the last few seconds'], ['E', 'Blink'], ['Q', 'Slam'], ['Hold click', 'Charge a punch. Speed charges it faster'], ['Right click', 'Sunbeam (or Z)'], ['Hold X', 'Power up your aura: double damage'], ['V', 'First or third person'], ['R', 'Slow time'], ['1', 'Thunder'], ['G', 'Giant'], ['2', 'Singularity'], ['3', 'Meteors'], ['4', 'Rebuild the city'], ['5', 'Nova'], ['6', 'Shield'], ['7', 'Tear up a tower and throw it'], ['8', 'Freeze'], ['9', 'Quake'], ['0', 'Tornado'], ['N', 'Phase through walls'], ['H', 'Clones'], ['B', 'Blitz every target'], ['J', 'Lightspeed (Celestial)'], ['K', 'Big Bang (Cosmic)'], ['Tab', 'World map and travel'], ['T', 'Change the sky'], ['M / P', 'Mute / pause'], ['Controller', 'Sticks move and look, A jump, X punch, B slam, right trigger speed, left trigger swing, bumpers pick a power, Y uses it']].map(([a, b]) => `<div><b>${a}</b> ${b}</div>`).join('');
+$('keys').innerHTML = [['W A S D', 'Move'], ['Mouse or trackpad', 'Look and steer. Two fingers also steer'], ['[ and ]', 'Turn slower or faster'], ['Left / right arrow', 'Turn without the trackpad'], ['L', 'Auto-run, so your hand is free to steer'], ['Shift', 'Full speed. Smash buildings from Stormborn'], ['Hold Space', 'Charge a jump. Press in the air to fly'], ['F', 'Fly or drop'], ['Space / C', 'Rise or sink in flight'], ['Hold C', 'On foot: swing. Keep holding to chain swings'], ['Shift in a fall', 'Glide. Look down to dive, up to climb'], ['Sprint flat out', 'Stay near top speed on the ground to break through time'], ['Y', 'Web zip to where you aim'], ['U', 'Rewind the last few seconds'], ['E', 'Blink'], ['Q', 'Slam'], ['Hold click', 'Charge a punch. Speed charges it faster'], ['Right click', 'Sunbeam (or Z)'], ['Hold X', 'Power up your aura: double damage'], ['V', 'First or third person'], ['R', 'Slow time'], ['1', 'Thunder'], ['G', 'Giant'], ['2', 'Singularity'], ['3', 'Meteors'], ['4', 'Rebuild the city'], ['5', 'Nova'], ['6', 'Shield'], ['7', 'Tear up a tower and throw it'], ['8', 'Freeze'], ['9', 'Quake'], ['0', 'Tornado'], ['N', 'Phase through walls'], ['H', 'Clones'], ['B', 'Blitz every target'], ['J', 'Lightspeed (Celestial)'], ['K', 'Big Bang (Cosmic)'], ['Tab', 'World map and travel'], ['T', 'Change the sky'], ['M / P', 'Mute / pause'], ['Controller', 'Sticks move and look, A jump, X punch, B slam, right trigger speed, left trigger swing, bumpers pick a power, Y uses it']].map(([a, b]) => `<div><b>${a}</b> ${b}</div>`).join('');
+function setSens(v) { S.sens = clamp(v, .25, 4); $('sens').value = S.sens; $('sensv').textContent = Math.round(S.sens * 100) + '%'; save(); }
+$('sens').oninput = e => setSens(+e.target.value);
 function menu() {
+  setSens(+S.sens || 1);
   $('fc').textContent = `${Object.keys(S.feats).length} of ${Object.keys(FEATS).length}`;
   $('feats').innerHTML = Object.entries(FEATS).map(([k, v]) => `<div style="opacity:${S.feats[k] ? 1 : .6}">${S.feats[k] ? 'Done: ' : 'To do: '}${v}</div>`).join('');
   $('qual').textContent = 'Graphics: ' + S.quality; $('snd').textContent = 'Sound: ' + (S.sound ? 'on' : 'off');
@@ -712,7 +719,7 @@ function menu() {
 }
 function play() { initAudio(); running = true; document.body.classList.add('play'); lock(); document.activeElement?.blur(); if (simT === 0) toast('Ready?', touch ? 'Push the pad to steer. Hold Swing to swing. Boost off a ledge to glide. Run flat out to break time.' : 'Space twice to fly. Hold C to swing. Hold Shift off a ledge to glide. Sprint flat out to break time.'); simT += .001; }
 const view = () => { P.fp = !P.fp; };
-function pause() { running = false; firing = punching = false; P.charge = 0; P.jc = 0; edge = 0; for (const k in keys) keys[k] = false; document.body.classList.remove('play'); if (locked) document.exitPointerLock(); if (wind) wind.gain.value = drone.gain.value = 0; save(); menu(); }
+function pause() { running = false; firing = punching = false; P.charge = 0; P.jc = 0; edge = 0; autoRun = false; for (const k in keys) keys[k] = false; document.body.classList.remove('play'); if (locked) document.exitPointerLock(); if (wind) wind.gain.value = drone.gain.value = 0; save(); menu(); }
 function sound() { S.sound = !S.sound; if (master) master.gain.value = S.sound ? .5 : 0; save(); menu(); }
 function drawMap() {
   const c = $('mapc'), g = c.getContext('2d'), n = c.width, span = 300, img = g.createImageData(n, n), px = Math.round(P.pos.x / CELL) + offX, pz = Math.round(P.pos.z / CELL) + offZ, D = [[196, 176, 146], [150, 74, 140], [206, 122, 70], [226, 238, 248], [74, 128, 58], [84, 48, 44]];
@@ -986,9 +993,9 @@ function leap(c) { P.vel.y = (17 + S.rank * 7) * (1 + c * c * 5); if (P.wall > 0
 const want = V(), fw = V(), rt = V(), prev = V();
 function updPlayer(dt) {
   prev.copy(P.pos); if (P.dead) { P.dead -= dt; if (P.dead <= 0) { P.dead = 0; P.hp = 100; } }
-  let mx = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0) + stick.x + gp.x, mz = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0) - stick.y - gp.y, up = (keys.Space ? 1 : 0) - (keys.KeyC ? 1 : 0);
+  let mx = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0) + stick.x + gp.x, mz = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0) - stick.y - gp.y + (autoRun ? 1 : 0), up = (keys.Space ? 1 : 0) - (keys.KeyC ? 1 : 0);
   if (P.dead) mx = mz = up = 0;
-  P.yaw -= (stick.x * abs(stick.x) * 1.9 + gp.x * abs(gp.x) * 1.1 + (locked ? 0 : edge * 1.5)) * dt; // the pad turns you, not just slides you
+  P.yaw -= (stick.x * abs(stick.x) * 1.9 + gp.x * abs(gp.x) * 1.1 + (locked ? 0 : edge * 2.2 * S.sens) + (keys.ArrowRight ? 1.8 : 0) * S.sens - (keys.ArrowLeft ? 1.8 : 0) * S.sens) * dt; // the pad turns you, not just slides you
   const boost = keys.ShiftLeft || keys.ShiftRight || touchBoost || gp.boost, cp = P.fly ? cos(P.pitch) : 1;
   fw.set(-sin(P.yaw) * cp, P.fly ? sin(P.pitch) : 0, -cos(P.yaw) * cp); rt.set(cos(P.yaw), 0, -sin(P.yaw));
   want.set(0, 0, 0).addScaledVector(fw, mz).addScaledVector(rt, mx); if (P.fly) want.y += up; const moving = want.length() > .1; const mag = min(1, want.length()); if (moving) want.normalize();
@@ -1274,7 +1281,7 @@ function loop(now) {
 }
 addEventListener('pagehide', save);
 trailP.forEach(p => p.copy(P.pos));
-window.godspeed = { P, S, keys, step, draw, addXp, need, use, ABIL, foes, get boss() { return boss; }, spawnBoss, breakTime, dinos, ERAS, stick, gp, get era() { return era; }, get tun() { return tun; }, get zip() { return zip; }, get rew() { return rew; }, solid, floorY, MARKS, travel, openMap, closeMap, combo, stat, taken, biome, land, get ch() { return ch; }, set ch(v) { ch = v; }, CH, cellAt, play, pause, moon, gate, dead, camera, renderer, shatterAt: () => moon.position, set sky(i) { skyI = i; }, set fire(v) { firing = v; }, set punch(v) { punching = v; }, get off() { return [offX, offZ]; } };
+window.godspeed = { P, S, keys, step, draw, addXp, need, use, ABIL, foes, get boss() { return boss; }, spawnBoss, breakTime, dinos, ERAS, stick, gp, get era() { return era; }, get autoRun() { return autoRun; }, get tun() { return tun; }, get zip() { return zip; }, get rew() { return rew; }, solid, floorY, MARKS, travel, openMap, closeMap, combo, stat, taken, biome, land, get ch() { return ch; }, set ch(v) { ch = v; }, CH, cellAt, play, pause, moon, gate, dead, camera, renderer, shatterAt: () => moon.position, set sky(i) { skyI = i; }, set fire(v) { firing = v; }, set punch(v) { punching = v; }, get off() { return [offX, offZ]; } };
 { // Draw one frame with every effect present so no shader has to compile mid-game
   const w = [glow('#fff'), twM, shotMat, vmat, new THREE.MeshLambertMaterial({ emissive: '#fff' })].map(m => { const o = new THREE.Mesh(cube, m); o.frustumCulled = false; o.position.y = -500; scene.add(o); return o; }), hid = [tube, web, suitWing, ...DK.map(k => k.m), cone, shieldM, ...rings, shards, beam, halo, wings, gate.m];
   step(.001); const was = hid.map(o => o.visible); hid.forEach(o => { o.visible = true; }); draw(); hid.forEach((o, i) => { o.visible = was[i]; }); w.forEach(o => scene.remove(o));
