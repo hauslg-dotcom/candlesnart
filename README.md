@@ -51,8 +51,11 @@ If the CDN is unreachable, the site degrades to the static storyboard mode.
 
 ## Godspeed (separate project, in `godspeed/`)
 
-A 3D open-world speed and flight game in an endless port city. Two files, no
-build step: `godspeed/index.html` (page, HUD, menu) and `godspeed/game.js`.
+**To play, open `godspeed/godspeed.html`.** It is one offline file.
+
+A 3D open-world speed and flight game in an endless port city. The source is
+`godspeed/index.html` (page, HUD, menu) and `godspeed/game.js`; after editing,
+run `godspeed/build.mjs` (see its header) to repack the single file.
 Three.js 0.170.0 loads from jsDelivr. Serve the folder and open it:
 
 ```

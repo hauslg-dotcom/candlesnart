@@ -59,6 +59,7 @@ details{margin-top:16px;max-width:980px}summary{cursor:pointer;font-weight:600;p
 .touch #spd{bottom:165px}.touch #spd .num{font-size:58px}
 .touch #abil{grid-template-columns:repeat(5,minmax(0,1fr));right:8px;bottom:8px;gap:4px;width:min(62vw,390px)}
 .touch #abil button{height:60px;font-size:0;align-items:center;justify-content:center}.touch #abil b.k{font-size:15px}
+@media(max-height:520px){.touch #tb{grid-template-columns:repeat(4,64px);bottom:134px}.touch #spd .num{font-size:44px}}
 @media(max-width:640px){.rank{font-size:32px}#spd .num{font-size:64px}#info{font-size:13px;right:12px}#top{left:14px;top:12px}
 .touch #abil{width:calc(100vw - 172px)}.touch #abil button{height:46px;min-height:0}.touch #abil b.k{font-size:13px;overflow:hidden}}
 @media(max-width:900px){body:not(.touch) #abil{grid-template-columns:repeat(5,58px)}body:not(.touch) #abil button{font-size:0}}
@@ -73,12 +74,12 @@ details{margin-top:16px;max-width:980px}summary{cursor:pointer;font-weight:600;p
  <div class="mk" id="mg"></div><div class="mk boss" id="mb"></div><div class="mk" id="mm"></div>
  <div id="spd"><div class="num" id="kmh">0</div><div id="mach">km/h</div></div>
  <div id="toast"><h2 id="th"></h2><p id="tp"></p></div>
- <div id="touch"><div id="stick"><i></i></div><div id="tb"><button data-t="punch">Punch</button><button data-t="view">View</button><button data-t="fly">Fly</button><button data-t="boost">Boost</button><button data-t="Space">Up</button><button data-t="KeyC">Down</button></div></div>
+ <div id="touch"><div id="stick"><i></i></div><div id="tb"><button data-t="punch">Punch</button><button data-t="KeyX">Power</button><button data-t="view">View</button><button data-t="sky">Sky</button><button data-t="fly">Fly</button><button data-t="boost">Boost</button><button data-t="Space">Up</button><button data-t="KeyC">Down</button></div></div>
  <div id="abil"></div>
 </div>
 <div id="menu">
  <h1>Godspeed</h1>
- <p id="lead">Run. Fly. Break the sky. Every metre you cover at speed turns into divinity, and divinity turns into power.</p>
+ <p id="lead">Run. Fly. Break the sky. Your aura grows as you do: every metre you cover at speed turns into divinity, and divinity turns into power.</p>
  <div class="row"><button id="start" disabled>Loading city</button><button id="god">Start as a god</button><button id="qual" class="q">Graphics: high</button><button id="snd" class="q">Sound: on</button><button id="reset" class="q">Reset progress</button></div>
  <details id="keyhelp"><summary>Controls</summary><div id="keys"></div></details>
  <details><summary>Feats <span id="fc"></span></summary><div id="feats"></div></details>
