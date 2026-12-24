@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Godspeed</title>
-<meta name="claude:search" content="A 3D open-world superhero game in an endless port city. The player runs, flies, runs up towers and across water, and every bit of speed becomes divinity that unlocks powers such as lightning, giant size, black holes and meteors. Third-person view, golden dusk look, keyboard and mouse or touch.">
+<meta name="claude:search" content="A 3D open-world superhero game in an endless port city. The player runs, flies, runs up towers and across water, and every bit of speed becomes divinity that unlocks powers such as charged punches that split the sea, lightning, giant size, black holes and meteors. Third-person view, golden dusk look, keyboard and mouse or touch.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Extra+Condensed:wght@600;800&family=Saira:wght@400;600&display=swap">
 <style>
@@ -24,6 +24,7 @@ body.play #hud{opacity:1}
 #spd .num{font-size:92px;font-variant-numeric:tabular-nums}
 #info{position:absolute;right:22px;top:18px;text-align:right;font-size:14px;white-space:pre-line}
 #cross{position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:var(--cream);box-shadow:0 0 0 2px #0b1c2266}
+#chg{position:absolute;left:50%;top:calc(50% + 26px);width:150px;margin:0 0 0 -75px;opacity:0}#chg.full i{background:var(--red)}
 #abil{position:absolute;right:18px;bottom:18px;display:grid;grid-template-columns:repeat(5,74px);gap:6px;pointer-events:auto}
 #abil button{position:relative;height:62px;padding:5px;background:#142a30c8;overflow:hidden;font-size:13px;line-height:1.1;display:flex;flex-direction:column;justify-content:space-between;text-align:left;text-shadow:none}
 #abil b.k{font-size:21px;color:var(--gold)}
@@ -68,11 +69,11 @@ details{margin-top:16px;max-width:980px}summary{cursor:pointer;font-weight:600;p
 <div id="hurt"></div><div id="flash"></div>
 <div id="hud">
  <div id="top"><div class="rank" id="rank">Mortal</div><div class="bar"><i id="xp"></i></div><div id="next"></div><div class="bar" id="shield"><i id="hp"></i></div></div>
- <div id="info"></div><div id="cross"></div>
+ <div id="info"></div><div id="cross"></div><div class="bar" id="chg"><i></i></div>
  <div class="mk" id="mg"></div><div class="mk boss" id="mb"></div><div class="mk" id="mm"></div>
  <div id="spd"><div class="num" id="kmh">0</div><div id="mach">km/h</div></div>
  <div id="toast"><h2 id="th"></h2><p id="tp"></p></div>
- <div id="touch"><div id="stick"><i></i></div><div id="tb"><button data-t="fly">Fly</button><button data-t="boost">Boost</button><button data-t="Space">Up</button><button data-t="KeyC">Down</button></div></div>
+ <div id="touch"><div id="stick"><i></i></div><div id="tb"><button data-t="punch">Punch</button><button data-t="view">View</button><button data-t="fly">Fly</button><button data-t="boost">Boost</button><button data-t="Space">Up</button><button data-t="KeyC">Down</button></div></div>
  <div id="abil"></div>
 </div>
 <div id="menu">
