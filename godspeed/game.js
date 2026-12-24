@@ -35,13 +35,13 @@ const TOP = [90, 140, 210, 310, 450, 680, 1000, 1500, 2200, 3200, 4300, 5700, 75
 const COLORS = ['#ffe2b0', '#ffd23f', '#ff9d3c', '#8fe9ff', '#ff5a3c', '#ffb0e0', '#7dffd8', '#ffef8a', '#ff8af0', '#ffeeb8', '#8fb8ff', '#ffb347', '#c08bff', '#5dffb0', '#ff5d8f', '#ffffff'].map(c => new THREE.Color(c));
 const FEATS = {
   mach: 'Break the sound barrier', water: 'Run on water', climb: 'Run up a tower', space: 'Leave the atmosphere',
-  chain: 'Fly through 10 gates in a row', smash: 'Level 100 buildings', titan: 'Fell a colossus', moon: 'Shatter the moon', mach10: 'Reach Mach 10', punch: 'Throw a full power punch', sea: 'Split the sea', cloud: 'Punch a hole in the clouds', god: 'Become a god', beyond: 'Pass God', omega: 'Reach Omega', escape: 'Reach escape velocity', combo: 'Build a 100 combo', marks: 'Find every landmark', titan3: 'Fell three colossi', time: 'Break the time barrier', ages: 'Visit every age', swing: 'Ten swings without touching down', glide: 'Glide for 30 seconds'
+  chain: 'Fly through 10 gates in a row', smash: 'Level 100 buildings', titan: 'Fell a colossus', moon: 'Shatter the moon', mach10: 'Reach Mach 10', punch: 'Throw a full power punch', sea: 'Split the sea', cloud: 'Punch a hole in the clouds', god: 'Become a god', beyond: 'Pass God', omega: 'Reach Omega', escape: 'Reach escape velocity', combo: 'Build a 100 combo', marks: 'Find every landmark', titan3: 'Fell three colossi', time: 'Break the time barrier', ages: 'Visit every age', swing: 'Ten swings without touching down', glide: 'Glide for 30 seconds', rival: 'Beat a rival', counter: 'Land ten counters', rivals: 'Beat the rival of every age'
 };
-const S = Object.assign({ rank: 0, xp: 0, asc: 0, smashed: 0, feats: {}, found: {}, ages: {}, best: 0, titans: 0, sens: 1, quality: touch ? 'low' : 'high', sound: true }, load());
+const S = Object.assign({ rank: 0, xp: 0, asc: 0, smashed: 0, feats: {}, found: {}, ages: {}, rivals: {}, best: 0, titans: 0, sens: 1, quality: touch ? 'low' : 'high', sound: true }, load());
 if (S.v !== 3) { if (S.rank === GOD) { const up = min(S.asc, LAST - GOD); S.rank += up; S.asc -= up; } S.v = 3; } // old ascensions become the new ranks
 function load() { try { return JSON.parse(localStorage.getItem('godspeed')) || {}; } catch { return {}; } }
 function save() { try { localStorage.setItem('godspeed', JSON.stringify(S)); } catch {} }
-const topSpeed = () => min(24000, TOP[S.rank] * 1.12 ** S.asc);
+const topSpeed = () => min(24000, TOP[S.rank] * 1.12 ** S.asc * (1 + .08 * Object.keys(S.rivals).length)); // each rival beaten is worth 8% for good
 const need = () => topSpeed() * 1.5 * (32 + 8 * S.rank + 22 * max(0, S.rank - GOD + 1));
 
 /* ---------- renderer ---------- */
@@ -696,7 +696,7 @@ addEventListener('keydown', e => {
   if (e.code === 'Space') jump();
   if (e.code === 'KeyL') { autoRun = !autoRun; toast('', autoRun ? 'Auto-run on. Press L to stop.' : 'Auto-run off'); } else if (e.code === 'KeyS' || e.code === 'ArrowDown') autoRun = false;
   if (e.code === 'BracketLeft' || e.code === 'BracketRight') { setSens(S.sens + (e.code === 'BracketRight' ? .25 : -.25)); toast('', `Turn speed ${Math.round(S.sens * 100)}%`); }
-  if (e.code === 'KeyT') timeKey(); if (e.code === 'Comma') pickEra(-1); if (e.code === 'Period') pickEra(1);
+  if (e.code === 'KeyT') timeKey(); if (e.code === 'KeyI' && !e.repeat) callRival(); if (e.code === 'Comma') pickEra(-1); if (e.code === 'Period') pickEra(1);
   if (e.code === 'KeyV') view();
   if (e.code === 'KeyZ') firing = true;
   if (e.code === 'KeyM') sound();
@@ -732,7 +732,7 @@ for (const ev of ['pointerup', 'pointercancel']) addEventListener(ev, e => { if 
   for (const ev of ['pointerup', 'pointercancel']) s.addEventListener(ev, () => { id = null; stick.x = stick.y = 0; k.style.transform = ''; });
   for (const b of document.querySelectorAll('#touch [data-t]')) {
     b.addEventListener('pointerdown', e => { e.preventDefault(); const t = b.dataset.t; if (!drag && t !== 'map' && t !== 'menu') drag = { id: e.pointerId, x: e.clientX, y: e.clientY }; // a thumb on a button can still slide to steer
-      if (t === 'fly') toggleFly(); else if (t === 'boost') b.classList.toggle('on', touchBoost = !touchBoost); else if (t === 'punch') punching = true; else if (t === 'view') view(); else if (t === 'sky') timeKey(); else if (t === 'map') openMap(); else if (t === 'menu') pause(); else { keys[t] = true; if (t === 'Space') jump(); } });
+      if (t === 'fly') toggleFly(); else if (t === 'boost') b.classList.toggle('on', touchBoost = !touchBoost); else if (t === 'punch') punching = true; else if (t === 'view') view(); else if (t === 'sky') timeKey(); else if (t === 'rival') callRival(); else if (t === 'map') openMap(); else if (t === 'menu') pause(); else { keys[t] = true; if (t === 'Space') jump(); } });
     for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(ev, () => { const t = b.dataset.t; keys[t] = false; if (t === 'punch') punching = false; if (t === 'Space') jumpUp(); });
   } }
 
@@ -750,7 +750,7 @@ function updPad(dt) {
 }
 
 /* ---------- menu ---------- */
-$('keys').innerHTML = [['W A S D', 'Move'], ['Mouse or trackpad', 'Look and steer. Two fingers also steer'], ['[ and ]', 'Turn slower or faster'], ['Left / right arrow', 'Turn without the trackpad'], ['L', 'Auto-run, so your hand is free to steer'], ['Shift', 'Full speed. Smash buildings from Stormborn'], ['Hold Space', 'Charge a jump. Press in the air to fly'], ['F', 'Start flying. Press again to land'], ['Space / C', 'Rise or sink in flight. Sink to the ground to land'], ['Hold C', 'On foot: swing. Keep holding to chain swings'], ['Shift in a fall', 'Glide. Look down to dive, up to climb'], ['Flat out', 'Run or fly near top speed to fill the time bar'], ['Y', 'Web zip to where you aim'], ['U', 'Rewind the last few seconds'], ['E', 'Blink'], ['Q', 'Slam'], ['Hold click', 'Charge a punch. Speed charges it faster'], ['Right click', 'Sunbeam (or Z)'], ['Hold X', 'Power up your aura: double damage'], ['V', 'First or third person'], ['R', 'Slow time'], ['1', 'Thunder'], ['G', 'Giant'], ['2', 'Singularity'], ['3', 'Meteors'], ['4', 'Rebuild the city'], ['5', 'Nova'], ['6', 'Shield'], ['7', 'Tear up a tower and throw it'], ['8', 'Freeze'], ['9', 'Quake'], ['0', 'Tornado'], ['N', 'Phase through walls'], ['H', 'Clones'], ['B', 'Blitz every target'], ['J', 'Lightspeed (God)'], ['K', 'Big Bang (Starborn)'], ['Tab', 'World map and travel'], ['T', 'Break time once the time bar is full. Otherwise changes the sky'], ['&lt; and &gt;', 'Pick which age to run to'], ['M / P', 'Mute / pause'], ['Controller', 'Sticks move and look, A jump, X punch, B slam, right trigger speed, left trigger swing, bumpers pick a power, Y uses it']].map(([a, b]) => `<div><b>${a}</b> ${b}</div>`).join('');
+$('keys').innerHTML = [['W A S D', 'Move'], ['Mouse or trackpad', 'Look and steer. Two fingers also steer'], ['[ and ]', 'Turn slower or faster'], ['Left / right arrow', 'Turn without the trackpad'], ['L', 'Auto-run, so your hand is free to steer'], ['Shift', 'Full speed. Smash buildings from Stormborn'], ['Hold Space', 'Charge a jump. Press in the air to fly'], ['F', 'Start flying. Press again to land'], ['Space / C', 'Rise or sink in flight. Sink to the ground to land'], ['Hold C', 'On foot: swing. Keep holding to chain swings'], ['Shift in a fall', 'Glide. Look down to dive, up to climb'], ['Flat out', 'Run or fly near top speed to fill the time bar'], ['Y', 'Web zip to where you aim'], ['U', 'Rewind the last few seconds'], ['E', 'Blink'], ['Q', 'Slam'], ['Hold click', 'Charge a punch. Speed charges it faster'], ['I', 'Call the rival of this age, or walk away. Punch when they flash red'], ['Right click', 'Sunbeam (or Z)'], ['Hold X', 'Power up your aura: double damage'], ['V', 'First or third person'], ['R', 'Slow time'], ['1', 'Thunder'], ['G', 'Giant'], ['2', 'Singularity'], ['3', 'Meteors'], ['4', 'Rebuild the city'], ['5', 'Nova'], ['6', 'Shield'], ['7', 'Tear up a tower and throw it'], ['8', 'Freeze'], ['9', 'Quake'], ['0', 'Tornado'], ['N', 'Phase through walls'], ['H', 'Clones'], ['B', 'Blitz every target'], ['J', 'Lightspeed (God)'], ['K', 'Big Bang (Starborn)'], ['Tab', 'World map and travel'], ['T', 'Break time once the time bar is full. Otherwise changes the sky'], ['&lt; and &gt;', 'Pick which age to run to'], ['M / P', 'Mute / pause'], ['Controller', 'Sticks move and look, A jump, X punch, B slam, right trigger speed, left trigger swing, bumpers pick a power, Y uses it']].map(([a, b]) => `<div><b>${a}</b> ${b}</div>`).join('');
 function setSens(v) { S.sens = clamp(v, .25, 4); $('sens').value = S.sens; $('sensv').textContent = Math.round(S.sens * 100) + '%'; save(); }
 $('sens').oninput = e => setSens(+e.target.value);
 function menu() {
@@ -771,7 +771,7 @@ function drawMap() {
   g.textAlign = 'center'; g.font = '600 15px Saira, sans-serif'; g.lineWidth = 4; g.strokeStyle = '#142a30';
   for (const m of MARKS) { if (!markHere(m)) continue; const [x, y] = at(m.x, m.z); g.fillStyle = S.found[m.n] ? '#ffd23f' : '#fff3dc'; g.beginPath(); g.arc(x, y, 6, 0, 7); g.stroke(); g.fill(); const t = m.n, tx = clamp(x, 55, n - 55); g.strokeText(t, tx, y - 12); g.fillText(t, tx, y - 12); }
   const [x, y] = at(clamp(px, -147, 147), clamp(pz, -147, 147)); g.fillStyle = '#ff4b2b'; g.save(); g.translate(x, y); g.rotate(-P.yaw); g.beginPath(); g.moveTo(0, -13); g.lineTo(8, 9); g.lineTo(0, 4); g.lineTo(-8, 9); g.closePath(); g.stroke(); g.fill(); g.restore();
-  $('eras').replaceChildren(...ERAS.map((E, i) => { const b = document.createElement('button'); b.textContent = i === era ? `You are in: ${E.n}` : E.n; b.className = i === nextEra ? 'on' : ''; b.disabled = i === era; b.onclick = () => { nextEra = i; drawMap(); }; return b; }));
+  $('eras').replaceChildren(...ERAS.map((E, i) => { const b = document.createElement('button'); b.textContent = (i === era ? `You are in: ${E.n}` : E.n) + `. Rival: ${RIVALS[i].n}${S.rivals[i] ? ', beaten' : ''}`; b.className = i === nextEra ? 'on' : ''; b.disabled = i === era; b.onclick = () => { nextEra = i; drawMap(); }; return b; }));
   $('marks').replaceChildren(...MARKS.map(m => { const b = document.createElement('button'), d = hypot(m.x - px, m.z - pz) * .12; b.textContent = S.found[m.n] ? `Travel to ${m.n}` : `${m.n}: find it, ${d.toFixed(1)} km away`; b.disabled = !S.found[m.n] || !markHere(m); b.onclick = () => travel(m); return b; }));
 }
 function openMap() { if (running) pause(); document.body.classList.add('map'); drawMap(); }
@@ -783,7 +783,7 @@ $('twg').onclick = () => breakTime(); $('twp').onclick = () => pickEra(-1); $('t
 $('start').onclick = play; $('snd').onclick = sound;
 $('god').onclick = () => { if (S.rank < GOD) { S.rank = GOD; S.xp = 0; } play(); };
 $('qual').onclick = () => { S.quality = { low: 'high', high: 'ultra', ultra: 'low' }[S.quality] || 'high'; save(); location.reload(); };
-let arm = 0; $('reset').onclick = e => { if (!arm) { arm = 1; e.target.textContent = 'Press again to erase'; setTimeout(() => { arm = 0; e.target.textContent = 'Reset progress'; }, 3000); } else { Object.assign(S, { rank: 0, xp: 0, asc: 0, smashed: 0, feats: {}, found: {}, ages: {}, best: 0, tier: 0, titans: 0 }); P.big = false; save(); menu(); } };
+let arm = 0; $('reset').onclick = e => { if (!arm) { arm = 1; e.target.textContent = 'Press again to erase'; setTimeout(() => { arm = 0; e.target.textContent = 'Reset progress'; }, 3000); } else { Object.assign(S, { rank: 0, xp: 0, asc: 0, smashed: 0, feats: {}, found: {}, ages: {}, rivals: {}, best: 0, tier: 0, titans: 0 }); P.big = false; save(); menu(); } };
 function toast(h, p = '') { for (const [e, t] of [[$('th'), h], [$('tp'), p]]) { e.textContent = t; e.classList.remove('go'); void e.offsetWidth; e.classList.add('go'); } }
 function feat(k) { if (S.feats[k]) return; S.feats[k] = 1; toast(FEATS[k], 'Feat complete'); gain(.15); [0, 1, 2].forEach(i => setTimeout(() => tone(SCALE[i * 2 + 2] * 2, .5, .15), i * 90)); save(); }
 
@@ -828,6 +828,7 @@ function hit(p, r, dmg, force) { // damages enemies, throws cars, and levels bui
   if (p.y < 1010) cellsIn(p.x, p.z, r, (c, X, Z) => { for (const b of c.b) if (!b.dead) { const dx = max(0, abs(p.x - X - b.x) - b.w / 2), dz = max(0, abs(p.z - Z - b.z) - b.d / 2); if (hypot(dx, dz) < r * .85 && p.y - r < b.h && (strong || b.h < 14)) smashB(c, b, V(X + b.x - p.x, 10, Z + b.z - p.z).setLength(30)); } });
   for (const e of foes) if (e.pos.distanceTo(p) < r + 5) hurtFoe(e, dmg);
   if (era === 1) for (const d of dinos) if (!d.l && d.p.distanceTo(p) < r + 6) throwDino(d, t2.copy(d.p).sub(p).setLength(40));
+  if (rival && rival.pos.distanceTo(p) < r + 3 * P.size) rivalHit(dmg);
   if (boss && hypot(boss.pos.x - p.x, boss.pos.z - p.z) < r + 45) hurtBoss(dmg);
   for (const c of cars) if (hypot(c.p.x - p.x, c.p.z - p.z) < r) fling(c, V(c.p.x - p.x, 0, c.p.z - p.z).setLength(rnd(20, 60)));
 }
@@ -840,10 +841,12 @@ function aim(range = 1600) { // first thing under the crosshair
   aimDir.set(0, 0, -1).applyQuaternion(camera.quaternion); const s = camera.position.distanceTo(P.pos); let h = null, d = s;
   for (; d < s + range; d += 5) { aimP.copy(camera.position).addScaledVector(aimDir, d); if (aimP.y < 1010 && (h = solid(aimP))) break;
     const e = foes.find(e => e.pos.distanceTo(aimP) < 9 + d * .012); if (e) { h = { e }; break; }
+    if (rival && rival.pos.distanceTo(aimP) < 5 * P.size + d * .012) { h = { rv: 1 }; break; }
     if (boss && aimP.y < 300 && hypot(boss.pos.x - aimP.x, boss.pos.z - aimP.z) < 42) { h = { boss }; break; } }
   return h;
 }
 function blink() {
+  rivalDodged();
   const d = 60 + 45 * S.rank, a = P.pos.clone(); aimDir.set(0, 0, -1).applyQuaternion(camera.quaternion);
   if (!P.fly) { aimDir.y = max(aimDir.y, 0); aimDir.normalize(); }
   P.pos.addScaledVector(aimDir, d); P.pos.y = max(P.pos.y, groundY(P.pos)); const s = solid(tmp.copy(P.pos).setY(P.pos.y + .5)); if (s?.b) P.pos.y = s.b.h + .1;
@@ -862,7 +865,8 @@ function punch(c) {
 }
 let skyCut = null, seaCut = null;
 function updPunch(dt, wdt) {
-  if (punching && !P.dead) { P.charge = min(1, (P.charge || 0) + dt * chargeRate()); if (P.charge > .08) { t3.set(.45, 1.3, .2).applyAxisAngle(t2.set(0, 1, 0), P.face).multiplyScalar(P.size).add(P.pos); for (let i = 0; i < 2; i++) { t2.randomDirection().multiplyScalar(P.size * (1 + P.charge * 3)); sparks.add(tmp.copy(t3).add(t2), t2.multiplyScalar(-3).add(P.vel), .3, (.2 + P.charge * .8) * P.size, col()); } if (P.charge >= 1) shake = max(shake, .45); if (ac && random() < .12) tone(120 + 500 * P.charge, .15, .05, 'sine', 160 + 700 * P.charge); } }
+  if (punching && !wasPunch) P.used = strike(); wasPunch = punching; if (!punching && P.used) { P.used = false; P.charge = 0; }
+  if (punching && !P.dead && !P.used) { P.charge = min(1, (P.charge || 0) + dt * chargeRate()); if (P.charge > .08) { t3.set(.45, 1.3, .2).applyAxisAngle(t2.set(0, 1, 0), P.face).multiplyScalar(P.size).add(P.pos); for (let i = 0; i < 2; i++) { t2.randomDirection().multiplyScalar(P.size * (1 + P.charge * 3)); sparks.add(tmp.copy(t3).add(t2), t2.multiplyScalar(-3).add(P.vel), .3, (.2 + P.charge * .8) * P.size, col()); } if (P.charge >= 1) shake = max(shake, .45); if (ac && random() < .12) tone(120 + 500 * P.charge, .15, .05, 'sine', 160 + 700 * P.charge); } }
   else if (P.charge > 0) { punch(P.charge); P.charge = 0; }
   const was = P.ki || 0, on = (keys.KeyX) && !P.dead;
   P.ki = clamp(was + (on ? dt * .55 : -dt / 14), 0, 1);
@@ -906,6 +910,7 @@ function freeze() {
   aim(500); const d = aimP.clone().sub(P.pos).setY(0).normalize(), o = P.pos.clone(); if (d.lengthSq() < .5) d.set(-sin(P.yaw), 0, -cos(P.yaw)); const R = 160 + 22 * reach();
   for (let i = 0; i < 44; i++) { const k = random() ** .6, q = o.clone().addScaledVector(d, 10 + k * R).add(V(rnd(-1, 1), 0, rnd(-1, 1)).multiplyScalar(8 + k * R * .4)); q.y = groundY(q); if (!solid(tmp.copy(q).setY(1))) spike(1, q, rnd(4, 9 + k * 26)); burst(sparks, q.setY(q.y + 3), 1, 14, .9, 4, C('#bfe8ff'), 0, 4); }
   for (const e of foes) if (e.pos.distanceTo(o) < R * 1.8) { e.ice = 6; hurtFoe(e, 10 * might()); } if (boss && hypot(boss.pos.x - o.x, boss.pos.z - o.z) < R * 2.5) { boss.ice = 6; toast('', 'Frozen: double damage'); }
+  if (rival && !rival.out && rival.st !== 'enter' && rival.pos.distanceTo(o) < R && !rival.sh && rival.st !== 'open') { rival.vel.set(0, 0, 0); rival.left = 0; rivalState('open'); rival.next = 2; toast('', 'Frozen. Hit now!'); }
   FU.ice.value.set(o.x + d.x * R * .5, o.z + d.z * R * .5, 0, 1); frost = { t: 0, R: R * .95 }; ripple(P.pos, .5); wave(o, R, .8, C('#bfe8ff')); tone(1500, .9, .2, 'sine', 300); boom(120, .8, .4, 2400);
 }
 function quake() { quakeW = { p: P.pos.clone().setY(groundY(P.pos)), r: 10, R: min(900, 160 + 60 * reach()), n: 0 }; boom(38, 3, 1); shake = 2; ripple(P.pos, .8); }
@@ -932,7 +937,7 @@ function updPowers(dt, wdt) {
   if (frost) { frost.t += wdt; FU.ice.value.z = frost.R * smooth(0, .7, frost.t); FU.ice.value.w = 1 - smooth(12, 16, frost.t); if (frost.t > 16) { frost = null; FU.ice.value.w = 0; } }
   if (quakeW) { const q = quakeW; q.r += wdt * 330; shake = max(shake, 1); if ((q.n -= wdt) < 0) { q.n = .07; for (let i = 0; i < 9; i++) { const a = random() * 6.28, p = tmp.set(q.p.x + cos(a) * q.r, 0, q.p.z + sin(a) * q.r).clone(); if (groundY(p) === SEA) burst(dust, p, 2, 40, 1.4, 12, SPRAY, 8, 20, .7); else { spike(0, p, rnd(8, 26)); burst(dust, p, 1, 14, 1.6, 12, DUST, 9, 0, .5); } hit(p, 26, 8 * might(), true); } } if (q.r > q.R) quakeW = null; }
   for (let i = twisters.length; i--;) { const w = twisters[i]; w.t += wdt; w.m.position.addScaledVector(w.d, 75 * wdt); w.m.scale.setScalar(max(.01, smooth(0, 1.2, w.t) * (1 - smooth(9, 10.5, w.t)) * (.8 + S.rank * .05))); if ((w.n -= wdt) < 0) { w.n = .16; const p = w.m.position; hit(tmp.copy(p).setY(2).clone(), 34 + S.rank * 2, 9 * might(), true); const g = groundY(p) === SEA; for (let k = 0; k < 4; k++) dust.add(t3.copy(p).add(V(rnd(-24, 24), rnd(0, 20), rnd(-24, 24))), t2.set(rnd(-30, 30), rnd(20, 60), rnd(-30, 30)), 1.8, 16, g ? SPRAY : DUST, 12, 0, .5); } if (w.t > 10.5) { scene.remove(w.m); twisters.splice(i, 1); } }
-  for (let i = team.length; i--;) { const c = team[i]; c.t -= dt; const a = c.i / c.n * 6.28 + U.time.value * .9, R = (4 + c.n * .5) * P.size, tgt = foes.find((e, j) => j % c.n === c.i % max(1, foes.length)) || (boss && !boss.fall ? boss : null); t3.copy(P.pos).add(t2.set(cos(a) * R, 1.5 * P.size + sin(a * 2) * 2, sin(a) * R)); c.m.position.lerp(t3, 1 - exp(-dt * 14)).addScaledVector(P.vel, dt * .7); if (c.m.position.distanceTo(P.pos) > 60 * P.size) c.m.position.copy(t3); c.m.scale.setScalar(P.size); c.m.material.color.copy(col()); c.m.material.opacity = min(1, c.t) * .75; c.m.rotation.set(0, P.face, 0); if ((c.hit -= wdt) < 0) { c.hit = .55; let q = null; if (tgt) q = tmp.copy(tgt.pos).setY(tgt === boss ? 170 : tgt.pos.y).clone(); if (q && q.distanceTo(P.pos) < 1200) { bolt(c.m.position.clone().setY(c.m.position.y + P.size), q, col(), .35); if (tgt === boss) { boss.hitT = 0; hurtBoss(9 * might()); } else hurtFoe(tgt, 22 * might()); } } if (c.t <= 0) { killFx({ mesh: c.m }); team.splice(i, 1); } }
+  for (let i = team.length; i--;) { const c = team[i]; c.t -= dt; const a = c.i / c.n * 6.28 + U.time.value * .9, R = (4 + c.n * .5) * P.size, tgt = (rival && !rival.out ? rival : null) || foes.find((e, j) => j % c.n === c.i % max(1, foes.length)) || (boss && !boss.fall ? boss : null); t3.copy(P.pos).add(t2.set(cos(a) * R, 1.5 * P.size + sin(a * 2) * 2, sin(a) * R)); c.m.position.lerp(t3, 1 - exp(-dt * 14)).addScaledVector(P.vel, dt * .7); if (c.m.position.distanceTo(P.pos) > 60 * P.size) c.m.position.copy(t3); c.m.scale.setScalar(P.size); c.m.material.color.copy(col()); c.m.material.opacity = min(1, c.t) * .75; c.m.rotation.set(0, P.face, 0); if ((c.hit -= wdt) < 0) { c.hit = .55; let q = null; if (tgt) q = tmp.copy(tgt.pos).setY(tgt === boss ? 170 : tgt.pos.y).clone(); if (q && q.distanceTo(P.pos) < 1200) { bolt(c.m.position.clone().setY(c.m.position.y + P.size), q, col(), .35); if (tgt === boss) { boss.hitT = 0; hurtBoss(9 * might()); } else if (tgt === rival) rivalHit(10 * might()); else hurtFoe(tgt, 22 * might()); } } if (c.t <= 0) { killFx({ mesh: c.m }); team.splice(i, 1); } }
   if (blitzQ.length && (blitzT -= dt) < 0) { blitzT = .085; const e = blitzQ.shift(), a = P.pos.clone(), q = e === 'boss' ? boss && !boss.fall ? boss.pos.clone().add(V(rnd(-50, 50), rnd(90, 240), rnd(-50, 50))) : null : e.pos ? (e.gone ? null : e.pos.clone()) : e.b.dead ? null : e.q; if (q) { P.pos.copy(q); P.vel.multiplyScalar(.3); streak(a, q, .9 * P.size, .4, col()); wave(q, 22, .35, col()); ball(q, 14, .3, col()); ripple(q, .3); boom(rnd(110, 170), .3, .5); if (e === 'boss') { boss.hitT = 0; hurtBoss(45 * might()); } else if (e.pos) hurtFoe(e, 1e9); else smashB(e.c, e.b); } if (!blitzQ.length) P.vel.set(0, 12, 0); }
   if (bang) { const b = bang; b.t += dt; b.m.position.copy(P.pos).setY(P.pos.y + P.size); if (b.t < 1.4) { b.m.scale.setScalar(max(.1, 60 * (1 - b.t / 1.4))); b.m.material.opacity = b.t / 1.4 * .6; shake = max(shake, b.t); for (let i = 0; i < 6; i++) { t3.randomDirection().multiplyScalar(70); sparks.add(tmp.copy(b.m.position).add(t3), t3.clone().multiplyScalar(-1.7), .6, 6, col()); } } else if (!b.go) { b.go = 1; b.m.visible = false; $('flash').animate?.([{ opacity: calm ? .2 : 1 }, { opacity: calm ? .1 : .8, offset: .4 }, { opacity: 0 }], 1600); for (const e of foes) hurtFoe(e, 1e12); if (boss) { boss.hitT = 0; hurtBoss(400 * might()); } if (novaW) scene.remove(novaW.m); nova(); novaW.R = HALF * CELL * .85; ripple(P.pos, 1); for (let i = 0; i < 4; i++) wave(P.pos, 400 + i * 500, 1.4 + i * .3, col()); toast('Big Bang', 'A new world is on its way'); } else if (b.t > 8) { killFx({ mesh: b.m }); bang = null; genesis(); } }
 }
@@ -999,7 +1004,7 @@ const stone = parts([[70, 90, 44, 0, 175, 0, '#3b4a4c'], [54, 26, 40, 0, 120, 0,
 function spawnBoss() { const g = new THREE.Group(), core = new THREE.Mesh(sph, new THREE.MeshBasicMaterial({ color: '#ff5030' })), L = new THREE.Mesh(legG, vmat), Rr = new THREE.Mesh(legG, vmat), eyes = new THREE.Mesh(new THREE.BoxGeometry(18, 4, 2), core.material), t = new THREE.Mesh(stone, vmat); core.position.set(0, 185, -20); core.scale.setScalar(13); eyes.position.set(0, 241, -19.5); L.position.set(-20, 113, 0); Rr.position.set(20, 113, 0); t.castShadow = L.castShadow = Rr.castShadow = true; g.add(t, core, L, Rr, eyes); const a = P.yaw; g.position.set(P.pos.x - sin(a) * 800, 0, P.pos.z - cos(a) * 800); scene.add(g); const hp = 500 * 1.4 ** S.rank * 1.2 ** S.asc; boss = { g, pos: g.position, core, L, R: Rr, hp, full: hp, t: 3, hitT: 0, fall: 0 }; toast('Colossus', 'It came because it felt you. Ram it at full speed.'); boom(35, 2.5, 1); }
 function hurtBoss(d) { if (!boss || boss.fall || boss.hitT > 0) return; if (boss.ice > 0) d *= 2; boss.hp -= d; boss.hitT = .08; if (boss.hp <= 0) { boss.fall = .01; boom(40, 3, 1); feat('titan'); if (++S.titans >= 3) feat('titan3'); count('boss', 20); gain(.5); } }
 function updFoes(dt, wdt) {
-  foeT -= wdt; if (foeT <= 0 && P.pos.y < 9000) { foeT = max(2, 9 - S.rank * .7); if (S.rank && foes.length < 3 + S.rank) spawnFoe(); }
+  foeT -= wdt; if (foeT <= 0 && P.pos.y < 9000) { foeT = max(2, 9 - S.rank * .7); if (S.rank && !rival && foes.length < 3 + S.rank) spawnFoe(); }
   for (let i = foes.length; i--;) { const e = foes[i], d = e.pos.distanceTo(P.pos); if (e.ice > 0) { e.ice -= wdt; e.pos.y = max(2, e.pos.y - 30 * wdt); if (d < 8 + 4 * P.size && P.vel.length() > 45) hurtFoe(e, 1e9); if (!e.gone) continue; } if (e.gone || d > 2600) { scene.remove(e.m); foes.splice(i, 1); continue; }
     t2.copy(P.pos).addScaledVector(e.o, 70 + 5 * P.size); t2.y = max(t2.y + 15, 25); e.pos.addScaledVector(t2.sub(e.pos).clampLength(0, 70 + S.rank * 14), wdt * .9); e.m.lookAt(P.pos); e.m.rotateY(PI);
     if (d < 8 + 4 * P.size && P.vel.length() > 45) hurtFoe(e, 999);
@@ -1007,7 +1012,7 @@ function updFoes(dt, wdt) {
   const field = S.rank >= 5 || P.ki > .5 ? (2 + S.rank * .9) * P.size : 0; // a strong aura burns shots, and later drones, before they touch you
   if (S.rank >= 8) for (const e of foes) if (e.pos.distanceTo(P.pos) < 60 * P.size) hurtFoe(e, 1e9);
   for (let i = shots.length; i--;) { const s = shots[i]; s.t -= wdt; s.m.position.addScaledVector(s.v, wdt); t2.copy(P.pos).setY(P.pos.y + P.size); const h = s.m.position.distanceTo(t2) < s.r + 1.4 * P.size; if (h) hurt(s.dmg); if (field && s.m.position.distanceTo(t2) < field + s.r) { s.t = -1; wave(s.m.position, 5 + s.r, .3, col(), s.v.clone().normalize()); } if (h || s.t < 0 || solid(s.m.position)) { burst(sparks, s.m.position, 6, 20, .4, s.r * 2, FIRE); scene.remove(s.m); shots.splice(i, 1); } }
-  if (!boss) { if (S.rank >= 4 && P.pos.y < 3000) { bossT -= wdt; if (bossT < 0) spawnBoss(); } return; }
+  if (!boss) { if (S.rank >= 4 && !rival && P.pos.y < 3000) { bossT -= wdt; if (bossT < 0) spawnBoss(); } return; }
   const b = boss; b.hitT -= dt; const dx = P.pos.x - b.pos.x, dz = P.pos.z - b.pos.z, d = hypot(dx, dz);
   if (b.fall) { b.fall += wdt; b.g.rotation.x = -min(PI / 2, b.fall * b.fall * .35); if (b.fall > 2.2 && !b.th) { b.th = 1; explode(b.pos.clone().addScaledVector(V(-sin(b.g.rotation.y), 0, -cos(b.g.rotation.y)), 150), 150); } if (b.fall > 5) { ball(b.pos, 120, 1, FIRE); scene.remove(b.g); boss = null; bossT = 75; } return; }
   if (b.ice > 0) { b.ice -= wdt; b.core.material.color.set(b.hitT > 0 ? '#fff' : '#8fdcff'); if (d < 45 + P.size * 2 && P.pos.y < 260 && P.vel.length() > 90) { b.hitT = 0; hurtBoss(P.vel.length() * dt * 20 + 30 * might() * dt * 6); } return; }
@@ -1018,7 +1023,99 @@ function updFoes(dt, wdt) {
   if (d < 45 + P.size * 2 && P.pos.y < 260) { const v = P.vel.length(); if (v > 90 && !b.ram) { b.ram = 1; b.hitT = 0; hurtBoss((v * .35 + 60) * .02 * might() * 20); explode(P.pos.clone().setY(P.pos.y + 1), 40, col()); } } else b.ram = 0;
   b.t -= wdt; if (b.t < 0 && d < 1500) { b.t = 3; for (let i = 0; i < 5; i++) setTimeout(() => { if (boss === b && !b.fall && running) shoot(b.pos.clone().add(V(rnd(-30, 30), 200, rnd(-30, 30))), 260, 6, 14); }, i * 130); tone(90, .8, .3, 'sawtooth', 300); }
 }
-function hurt(d) { if (S.rank >= GOD || P.shield > 0 || P.ghost > 0 || P.dead) return; P.hp -= d / (1 + S.rank * .5); P.hurtT = 0; shake = min(1.5, shake + .4); $('hurt').animate?.([{ opacity: .8 }, { opacity: 0 }], 450); boom(200, .25, .4); if (P.hp <= 0) { P.dead = 2.4; P.fly = false; P.big = false; toast('Knocked down', 'You keep your power. Get up.'); boom(60, 1.5, .8); } }
+/* ---------- rivals ---------- */
+// One speedster per age who can keep up with you. They circle in front of the camera, flash red, then charge.
+// Punching into the charge is a counter: it launches them and leaves them open for a chain of strikes.
+const RIVALS = [
+  { n: 'Vanta', c: '#b06bff', suit: '#1a0f2e', wind: 1.05, win: .7, ch: 1, dodge: .3, size: 1.1, decoy: 1, hi: 'You are fast. I was fast first.', lo: 'Go back before cities. Find Primal.' },
+  { n: 'Primal', c: '#5dff7a', suit: '#173818', wind: 1.05, win: .6, ch: 1, dodge: .1, size: 1.9, hi: 'Everything here runs from me. Run.', lo: 'The sun king will burn you.' },
+  { n: 'Sol Rex', c: '#ffc52e', suit: '#5a3408', wind: .95, win: .55, ch: 2, dodge: .25, size: 1.25, guard: 1, hi: 'Kneel. Only a counter breaks my shield.', lo: 'My throne is yours. The future is not.' },
+  { n: 'Null', c: '#3fe0ff', suit: '#0c2a36', wind: .85, win: .5, ch: 2, dodge: .4, size: 1.1, blink: 1, hi: 'I have already seen how this ends.', lo: 'That was not in the forecast.' },
+  { n: 'Entropy', c: '#ff5a2a', suit: '#200808', wind: .8, win: .45, ch: 3, dodge: .35, size: 1.4, guard: 1, blink: 1, decoy: 1, hi: 'I am where every road stops.', lo: 'Then... keep running.' }
+];
+let rival = null, rivalT = 35, hitStop = 0, wasPunch = false;
+const rfw = V(), rq = V();
+function part(root, src, node) { const a = [], b = []; src.traverse(o => a.push(o)); root.traverse(o => b.push(o)); return b[a.indexOf(node)]; }
+function callRival() {
+  if (rival) { if (!rival.out) { toast('', `You walked away from ${rival.d.n}`); endRival(60); } return; } if (tun || P.dead) return;
+  const d = RIVALS[era], wins = S.rivals[era] || 0, c = new THREE.Color(d.c), g = new THREE.Group(), b = body.clone(true), sm = suit.clone(), tm = trim.clone();
+  sm.color.set(d.suit); sm.emissive.copy(c); sm.emissiveIntensity = .05; tm.color.copy(c); tm.emissive.copy(c); tm.emissiveIntensity = .9;
+  const L = [armL.a, armR.a, legL.a, legR.a, armL.b, armR.b, legL.b, legR.b].map(o => part(b, body, o)), off = [halo, wings, suitWing].map(o => part(b, body, o));
+  b.traverse(o => { if (o.material === suit) o.material = sm; else if (o.material === trim) o.material = tm; }); for (const o of off) if (o) o.visible = false; b.visible = true; b.rotation.set(0, 0, 0); b.position.set(0, 0, 0); g.add(b);
+  const shell = new THREE.Mesh(sph, glow(c, .16)); shell.position.y = 1; shell.scale.setScalar(1.7); g.add(shell); const guard = new THREE.Mesh(new THREE.IcosahedronGeometry(1.75, 1), new THREE.MeshBasicMaterial({ color: c, wireframe: true, transparent: true, opacity: .55, blending: THREE.AdditiveBlending, depthWrite: false })); guard.position.y = 1; g.add(guard);
+  const twins = d.decoy ? [-1, 1].map(k => { const m = new THREE.Mesh(cloneG, glow(c, .3)); m.frustumCulled = false; m.userData.k = k; scene.add(m); return m; }) : [];
+  g.position.copy(P.pos).add(V(-sin(P.yaw) * 260, 160, -cos(P.yaw) * 260)); scene.add(g); const hp = 190 * (1 + .18 * era) * (1 + .25 * min(wins, 6));
+  rival = { d, c, g, pos: g.position, b, L, sm, tm, shell, guard, twins, hp, full: hp, wins, st: 'enter', t: 0, vel: V(), ph: rnd(0, 6), chain: 0, ht: 0, sh: d.guard ? 1 : 0, shT: 0, left: 0, next: 1.6, bl: 0, tilt: 0 };
+  bolt(g.position.clone().setY(g.position.y + 700), g.position, c, 3); boom(38, 2.4, 1, 1400); tone(110, 1.4, .3, 'sawtooth', 55); shake = 1; toast(d.n, wins ? 'Again. I have been training.' : d.hi); $('rvn').textContent = d.n; $('rvn').style.color = d.c;
+}
+function endRival(wait) { const v = rival; if (!v) return; rival = null; rivalT = wait; scene.remove(v.g); for (const m of v.twins) { scene.remove(m); m.material.dispose(); } for (const m of [v.sm, v.tm, v.shell.material, v.guard.material]) m.dispose(); v.guard.geometry.dispose(); }
+function rivalState(st) { rival.st = st; rival.t = 0; }
+function rivalHp(d) { const v = rival; if (v.out) return; const was = v.hp / v.full; v.hp -= d; if (was > .5 && v.hp / v.full <= .5 && v.hp > 0) toast('', `${v.d.n} is slowing down`); if (v.hp <= 0) beatRival(); }
+function rivalHit(dmg) { // powers wear a rival down, but strikes and counters win the duel
+  const v = rival; if (!v || v.out || v.ht > 0 || v.st === 'enter') return; v.ht = .3; if (v.sh) { wave(v.pos, 9 * v.g.scale.x, .3, v.c); return; } rivalHp(clamp(dmg / might() * .22, .4, 8)); burst(sparks, v.pos, 8, 30, .5, 2, v.c);
+}
+function launch(dir, sp, stun) { const v = rival; v.vel.copy(dir).multiplyScalar(sp); rivalState('open'); v.next = stun; }
+function impact(k) { const v = rival, p = v.pos.clone().setY(v.pos.y + v.g.scale.x); wave(p, (4 + 13 * k) * P.size, .5, v.c, rfw.clone()); wave(p, (3 + 9 * k) * P.size, .4, C('#fff3dc')); ball(p, (1.2 + 2 * k) * P.size, .25, v.c); burst(sparks, p, 16 + 30 * k, 50 + 60 * k, .7, 2 + 2 * k, v.c, 0, 24); ripple(p, .3 + .6 * k); boom(130 - 70 * k, .35 + k, .6 + .4 * k, 700 + 900 * k); shake = min(2, shake + .4 + k); hitStop = calm ? 0 : .05 + .13 * k; }
+// Bend a launch toward something breakable if there is anything near the way you are looking
+function toWall(d, v) { const a = Math.atan2(d.x, d.z); for (const o of [0, .2, -.2, .4, -.4, .6, -.6]) for (const y of [.02, -.35, -.8]) { t3.set(sin(a + o), y, cos(a + o)).normalize(); for (let i = 12; i < 170; i += 8) { tmp.copy(v.pos).addScaledVector(t3, i); if (tmp.y < 1) break; const q = solid(tmp); if (q?.b) return d.copy(t3); } } return d; }
+// A click near a rival closes the gap by itself, so a trackpad is enough to fight with
+function strike() {
+  const v = rival; if (!v || v.out || v.st === 'enter' || P.dead || tun || P.stk > 0) return false; const z = v.g.scale.x, D = v.pos.distanceTo(P.pos), open = v.st === 'open'; if (D > (open ? 900 : 160 + 30 * P.size)) return false;
+  P.stk = .2; const counter = v.st === 'charge' || (v.st === 'wind' && v.t > v.w - v.d.win);
+  // Mashing does not work: a mistimed punch leaves you off balance, and swinging again only keeps you there
+  if (!open && P.off > 0) { P.off = .75; P.punchT = .2; tone(180, .1, .1, 'square', 120); return true; }
+  if (!counter && !open) { P.off = .75; if (v.st === 'wind') { P.punchT = .3; tone(180, .15, .14, 'square', 110); toast('', 'Too early'); return true; } }
+  if (!counter && !open && (v.sh || random() < v.d.dodge)) { P.punchT = .3; if (v.sh) { wave(v.pos.clone().setY(v.pos.y + z), 7 * z, .35, v.c); tone(1500, .25, .16, 'square', 900); } else { v.ph += 2.4; v.bl = .16; streak(v.pos.clone().setY(v.pos.y + z), v.pos.clone().add(t2.set(rnd(-14, 14), rnd(2, 9), rnd(-14, 14))), .4, .3, v.c); tone(900, .12, .12, 'sine', 1500); } if (!S.rvTip) { S.rvTip = 1; toast('', 'Wait for the red flash, then punch'); } return true; }
+  rfw.set(0, 0, -1).applyQuaternion(camera.quaternion); rfw.y = clamp(rfw.y, -.1, .35) + .1; rfw.normalize(); const a = P.pos.clone().setY(P.pos.y + P.size), away = P.ground && v.pos.y < 6;
+  P.pos.copy(v.pos).addScaledVector(rfw, -(1 + 1.1 * z + .5 * P.size)); P.pos.y = max(P.pos.y, groundY(P.pos)); const q = solid(tmp.copy(P.pos).setY(P.pos.y + .5)); if (q?.b) smashB(q.c, q.b); if (!away) { P.fly = true; P.land = false; } P.slam = false; P.sw = null; zip = null; P.vel.copy(rfw).multiplyScalar(25); P.face = Math.atan2(-rfw.x, -rfw.z); P.punchT = .3; if (D > 12) streak(a, P.pos.clone().setY(P.pos.y + P.size), .5 * P.size, .35, col());
+  v.chain = open ? v.chain + 1 : 0; count('strike', 1); const F = 150 + 25 * P.size;
+  if (counter) { P.cnt = (P.cnt || 0) + 1; S.counters = (S.counters || 0) + 1; if (S.counters >= 10) feat('counter'); v.sh = 0; v.shT = 14; v.left = 0; count('strike', 4); impact(1); $('flash').animate?.([{ opacity: calm ? .08 : .25 }, { opacity: 0 }], 160); P.slow = max(P.slow, .5); launch(toWall(rfw, v), F * 1.5, 2.3); toast('', 'Counter!'); rivalHp(11); }
+  else if (open && v.chain >= 5) { impact(1); v.chain = 0; v.down = 1; launch(t3.copy(rfw).setY(-1.3).normalize(), F * 1.6, .9); rivalHp(11); }
+  else { impact(open ? .3 + v.chain * .1 : .15); if (open) { const left = max(.55, v.next - v.t); launch(v.chain > 2 ? toWall(rfw, v) : rfw, F * (.6 + v.chain * .12), left); } rivalHp(open ? 5 : 3); }
+  return true;
+}
+function rivalDodged() { const v = rival; if (!v || !(v.st === 'charge' || v.st === 'wind')) return; v.chain = 0; v.left = 0; v.vel.set(0, 0, 0); rivalState('open'); v.next = 1.5; toast('', 'Dodged. Hit back!'); }
+function beatRival() {
+  const v = rival, first = !S.rivals[era]; v.hp = 0; v.out = .01; v.sh = 0; S.rivals[era] = v.wins + 1; hitStop = calm ? 0 : .45; P.slow = max(P.slow, 1); v.vel.copy(rfw).setY(.9).normalize().multiplyScalar(420); impact(1); boom(36, 3, 1, 2000); for (let i = 0; i < 4; i++) wave(v.pos, 60 + i * 70, .8 + i * .25, i % 2 ? v.c : C('#fff3dc'));
+  const nx = ERAS.findIndex((_, i) => !S.rivals[i]); toast(`${v.d.n} beaten`, first ? `“${v.d.lo}” Top speed up 8% for good.` + (nx >= 0 ? ` Next: ${RIVALS[nx].n}, ${ERAS[nx].n}.` : ' No one in any age can catch you.') : 'Still the fastest.'); [0, 2, 4, 7, 9].forEach((n, i) => setTimeout(() => tone(SCALE[n % 8] * (n > 7 ? 2 : 1), .8, .17), i * 100));
+  P.hp = 100; count('strike', 15); gain(first ? .8 : .4); feat('rival'); if (nx < 0) feat('rivals'); save();
+}
+function updRival(dt, wdt) {
+  P.stk = max(0, (P.stk || 0) - dt); P.off = max(0, (P.off || 0) - dt); if (!rival) { if (S.rank >= 1 && !boss && !tun && !P.dead && P.pos.y < 6000 && (rivalT -= dt) < 0) callRival(); return; } if (tun) return endRival(20);
+  const v = rival, z = P.size * v.d.size, sz = v.g.scale.x; v.t += wdt; v.ht -= dt; v.g.scale.setScalar(z);
+  if (v.out) { v.out += dt; v.pos.addScaledVector(v.vel, wdt); v.b.rotation.x += dt * 14; sparks.add(v.pos, t2.randomDirection().multiplyScalar(12), 1, 3 * z, v.c); if (v.out > 1.9) { explode(v.pos.clone(), 40, v.c); endRival(150); } return; }
+  if (P.dead) { toast(`${v.d.n} wins this one`, touch ? 'You keep your power. Tap Rival for a rematch.' : 'You keep your power. Press I for a rematch.'); return endRival(120); }
+  if (v.pos.distanceTo(P.pos) > 6000) { v.pos.copy(P.pos).add(t2.set(-sin(P.yaw) * 60, 20, -cos(P.yaw) * 60)); rivalState('circle'); }
+  if (v.d.guard && !v.sh && v.st === 'circle' && (v.shT -= wdt) < 0) { v.sh = 1; tone(300, .6, .2, 'sine', 900); }
+  let hot = 0, tilt = 0; const back = 7 + 6 * P.size + 3.5 * z;
+  if (v.st === 'open') {
+    const L = v.vel.length() * wdt, n = clamp(Math.ceil(L / 7), 1, 12); for (let i = 0; i < n; i++) { v.pos.addScaledVector(v.vel, wdt / n); const q = v.pos.y < 1010 && solid(tmp.copy(v.pos).setY(v.pos.y + z)); if (q?.b && L > .5) { smashB(q.c, q.b, v.vel.clone().clampLength(0, 90), v.pos); v.vel.multiplyScalar(.93); } const gy = groundY(v.pos); if (v.pos.y < gy) { v.pos.y = gy; if (v.down) { v.down = 0; const h = v.ht; v.ht = 1; explode(v.pos.clone().setY(gy + 1), 34 + 6 * P.size, v.c); v.ht = h; for (let k = 0; k < 8; k++) spike(0, t3.copy(v.pos).add(t2.set(cos(k * .785) * 14, 0, sin(k * .785) * 14)), rnd(6, 14)); } v.vel.y = abs(v.vel.y) * .35; } }
+    v.vel.multiplyScalar(exp(-wdt * 1.9)); v.b.rotation.x += wdt * min(9, v.vel.length() * .08); if (random() < .7) dust.add(v.pos, t2.randomDirection().multiplyScalar(6), 1, 2.4 * z, DUST, 6, 0, .4); if (v.t > v.next) { v.chain = 0; v.down = 0; v.b.rotation.x = 0; rivalState('circle'); v.next = rnd(.8, 1.5); }
+  } else {
+    // Stay in front of the camera and match the player's speed, so the duel works at any pace
+    v.ph += wdt * (1.1 + era * .12); if (v.d.blink && v.st === 'circle' && (v.bl2 = (v.bl2 || 0) - wdt) < 0) { v.bl2 = rnd(.7, 1.2); v.ph += rnd(1.5, 3); v.bl = .12; wave(v.pos.clone().setY(v.pos.y + z), 5 * z, .3, v.c); }
+    const a = P.yaw + sin(v.ph) * .55, pt = clamp(P.pitch, -.5, .5); let R = v.st === 'enter' ? back * lerp(4, 1, smooth(0, 1.4, v.t)) : v.st === 'wind' ? back * (1 + .35 * v.t) : back; for (let i = 0; i < 5; i++, R *= .72) { rq.set(P.pos.x - sin(a) * R, P.pos.y + (sin(v.ph * 1.7) * .16 + .1 + sin(pt)) * R, P.pos.z - cos(a) * R); rq.y = max(rq.y, groundY(rq) + .05); if (P.pos.y > 1010 || !solid(tmp.copy(rq).setY(rq.y + z))) break; }
+    if (v.st === 'charge') { const k = clamp(v.t / .42, 0, 1); v.pos.copy(v.from).add(P.pos).lerp(P.pos, k * k); hot = 1; tilt = -1.3; sparks.add(v.pos, t2.randomDirection().multiplyScalar(5), .5, 2 * z, C('#ff4030'));
+      if (k >= 1) { const safe = P.shield > 0 || P.ghost > 0; rfw.copy(v.from).negate().normalize(); impact(.5); if (safe) { toast('', 'Blocked. Hit back!'); v.left = 0; launch(rfw.clone().negate(), 90, 1.6); } else { hurt(20, true); P.vel.addScaledVector(rfw, 70 + 20 * P.size); P.vel.y += 14; if (--v.left > 0) { rivalState('wind'); v.w = max(v.d.win + .12, v.d.wind * .7); } else { rivalState('circle'); v.next = rnd(1.4, 2.4); } v.pos.copy(P.pos).addScaledVector(rfw, -back * .5); } } }
+    else {
+      v.pos.addScaledVector(P.vel, dt); v.pos.lerp(rq, 1 - exp(-dt * (v.bl > 0 ? 40 : 5))); v.bl -= dt; if (v.pos.y < groundY(v.pos)) v.pos.y = groundY(v.pos);
+      if (v.st === 'enter') { if (v.t > 1.8) { rivalState('circle'); v.next = 1.2; } }
+      else if (v.st === 'circle') { if (v.t > v.next) { rivalState('wind'); v.w = max(v.d.win + .15, v.d.wind - .04 * v.wins); v.left = v.left || (random() < .6 ? v.d.ch : 1); tone(260, v.w, .22, 'sawtooth', 1100); } }
+      else if (v.st === 'wind') { const inW = v.t > v.w - v.d.win; hot = inW ? 1 : .35; if (inW && !v.cue) { v.cue = 1; tone(1760, .16, .26, 'square'); wave(v.pos.clone().setY(v.pos.y + z), 10 * z, .4, C('#ff3020'), t2.copy(camera.position).sub(v.pos).normalize().clone()); } if (v.t > v.w) { v.cue = 0; v.from = v.pos.clone().sub(P.pos); rivalState('charge'); boom(90, .5, .5, 1500); } }
+      if (v.st !== 'wind') v.cue = 0;
+    }
+    v.b.rotation.x = lerp(v.b.rotation.x, tilt, 1 - exp(-dt * 12)); if (abs(v.b.rotation.x) > 3) v.b.rotation.x = 0;
+  }
+  if (!rival) return; const op = v.st === 'open'; v.g.rotation.y = Math.atan2(v.pos.x - P.pos.x, v.pos.z - P.pos.z);
+  const aim2 = v.st === 'wind' ? [-.9, -1, .3, -.5, .3, 2.1, -.9, -1.1] : v.st === 'charge' ? [-.3, 2.9, -.1, .1, .2, 0, -.2, -.3] : op ? [1.4 + sin(simT * 13), 1.2 + cos(simT * 11), .7, -.3, .6, .6, -.9, -.6] : [.7, .5, .3, -.15, 1.3, 1.5, -.35, -.6]; v.L.forEach((o, i) => { o.rotation.x += (aim2[i] - o.rotation.x) * (1 - exp(-dt * 14)); });
+  const pulse = .5 + .5 * sin(simT * 40); v.shell.material.color.copy(v.c).lerp(C('#ff2010'), hot); v.shell.material.opacity = (op ? .06 : .13) + hot * (.2 + .25 * pulse); v.shell.scale.setScalar(1.6 + hot * .5); v.tm.emissiveIntensity = .7 + hot * 3; v.tm.emissive.copy(v.c).lerp(C('#ff2010'), hot); v.guard.visible = !!v.sh; v.guard.rotation.y += dt; if (random() < .8) sparks.add(tmp.copy(v.pos).add(t3.set(rnd(-1, 1), rnd(0, 2), rnd(-1, 1)).multiplyScalar(z)), t2.set(rnd(-1, 1), rnd(2, 7), rnd(-1, 1)).multiplyScalar(z).addScaledVector(P.vel, op ? 0 : .95), .6, .3 * z, v.c);
+  for (const m of v.twins) { m.visible = !op && v.st !== 'charge'; const s2 = sin(simT * 1.7 + m.userData.k) * 2; m.position.copy(v.pos).add(t2.set(cos(v.g.rotation.y), 0, -sin(v.g.rotation.y)).multiplyScalar(m.userData.k * (4.5 + s2) * z)); m.position.y += s2 * .4 * z; m.scale.setScalar(z); m.rotation.y = v.g.rotation.y; m.material.opacity = .22 + .08 * pulse; }
+}
+function hudRival() {
+  const v = rival; $('rv').classList.toggle('on', !!v); mark($('mr'), v && !v.out && v.st !== 'enter' ? tmp.copy(v.pos).setY(v.pos.y + 2.5 * v.g.scale.x).clone() : null, ''); if (!v) return; const now = v.st === 'charge' || (v.st === 'wind' && v.t > v.w - v.d.win), h = v.out ? 'Beaten' : P.off > 0 && v.st !== 'open' ? 'Off balance' : now ? 'PUNCH!' : v.st === 'open' ? `Open! Keep punching${v.chain ? ' x' + v.chain : ''}` : v.sh ? 'Shielded. Punch into the charge' : v.st === 'wind' ? 'Get ready' : 'Punch when it flashes red';
+  if (v.h !== h) { v.h = h; $('rvh').textContent = h; $('rv').classList.toggle('now', now); $('mr').classList.toggle('now', now); } $('rvb').style.transform = `scaleX(${max(0, v.hp / v.full)})`;
+}
+function hurt(d, any) { if ((S.rank >= GOD && !any) || P.shield > 0 || P.ghost > 0 || P.dead) return; P.hp -= any ? d : d / (1 + S.rank * .5); P.hurtT = 0; shake = min(1.5, shake + .4); $('hurt').animate?.([{ opacity: .8 }, { opacity: 0 }], 450); boom(200, .25, .4); if (P.hp <= 0) { P.dead = 2.4; P.fly = false; P.big = false; toast('Knocked down', 'You keep your power. Get up.'); boom(60, 1.5, .8); } }
 
 /* ---------- gates ---------- */
 const gate = { m: new THREE.Mesh(new THREE.TorusGeometry(1, .045, 8, 64), glow('#ffd23f')), n: 0, on: false, side: 0, nrm: V() }; scene.add(gate.m); gate.m.visible = false;
@@ -1293,7 +1390,7 @@ function cam(dt) {
 function updBeam(dt) {
   const on = running && firing && has('beam') && !P.dead; ABIL[2].el.classList.toggle('on', on); beam.visible = on; if (!on) return;
   const h = aim(), w = (.18 + .05 * S.rank) * P.size * rnd(.8, 1.2) * (1 + surge()); t2.copy(P.pos).setY(P.pos.y + 1.4 * P.size); t3.copy(aimP).sub(t2); beam.position.copy(t2); beam.scale.set(w, t3.length(), w); beam.quaternion.setFromUnitVectors(V(0, 1, 0), t3.normalize()); beam.material.color.copy(col());
-  if (h) { const d = 60 * might() * dt; burst(sparks, aimP, 3, 40, .5, 2 + S.rank * .5, FIRE, 0, 30); if (h.e) hurtFoe(h.e, d * 2); if (h.boss) { boss.hitT = 0; hurtBoss(d * 1.6); } if (h.b) { h.b.heat += d; if (h.b.heat > 20 + h.b.h * .35) smashB(h.c, h.b); } }
+  if (h) { const d = 60 * might() * dt; burst(sparks, aimP, 3, 40, .5, 2 + S.rank * .5, FIRE, 0, 30); if (h.rv && rival.ht <= 0) rivalHit(8 * might()); if (h.e) hurtFoe(h.e, d * 2); if (h.boss) { boss.hitT = 0; hurtBoss(d * 1.6); } if (h.b) { h.b.heat += d; if (h.b.heat > 20 + h.b.h * .35) smashB(h.c, h.b); } }
   if (ac && random() < .25) tone(rnd(700, 900), .12, .05, 'sawtooth', 300);
 }
 function updFx(dt, wdt) {
@@ -1327,7 +1424,7 @@ function updSky(dt) {
 function rebase() {
   if (abs(P.pos.x) < 14000 && abs(P.pos.z) < 14000) return false; const ix = Math.round(P.pos.x / CELL), iz = Math.round(P.pos.z / CELL), d = V(ix * CELL, 0, iz * CELL); offX += ix; offZ += iz;
   for (const p of [P.pos, prev, camera.position, gate.m.position, moon.position, ...trailP, ...sparks.d.map(q => q.p), ...dust.d.map(q => q.p), ...deb.map(q => q.p), ...cars.map(c => c.p), ...foes.map(f => f.pos), ...shots.map(s => s.m.position), ...mets.flatMap(m => [m.a, m.q])]) p.sub(d);
-  for (const f of fx) if (f.own) f.t = f.life; else f.mesh.position.sub(d); if (boss) boss.pos.sub(d); CU.hp.value.sub(d); if (fist) fist.p.sub(d); if (P.sw) P.sw.a.sub(d); if (zip) zip.q.sub(d); for (const h of hist) h.p.sub(d); for (const o of dinos) o.p.sub(d); FU.ice.value.x -= d.x; FU.ice.value.y -= d.z; fireP.set(1e7, 0, 0); fire.instanceMatrix.array.fill(0); fire.instanceMatrix.needsUpdate = true; for (const o of spikes) for (const q of o.list) q.p.sub(d); for (const T of throwPool) { T.a.sub(d); T.q.sub(d); } for (const w of twisters) w.m.position.sub(d); for (const c of team) c.m.position.sub(d); if (quakeW) quakeW.p.sub(d); for (const q of blitzQ) if (q.q) q.q.sub(d); FU.cut.value.x -= d.x; FU.cut.value.y -= d.z; if (hole) hole.g.position.sub(d); if (novaW) { novaW.p.sub(d); novaW.m.position.sub(d); } if (shardList) for (const s of shardList) s.p.sub(d); return true;
+  for (const f of fx) if (f.own) f.t = f.life; else f.mesh.position.sub(d); if (boss) boss.pos.sub(d); if (rival) rival.pos.sub(d); CU.hp.value.sub(d); if (fist) fist.p.sub(d); if (P.sw) P.sw.a.sub(d); if (zip) zip.q.sub(d); for (const h of hist) h.p.sub(d); for (const o of dinos) o.p.sub(d); FU.ice.value.x -= d.x; FU.ice.value.y -= d.z; fireP.set(1e7, 0, 0); fire.instanceMatrix.array.fill(0); fire.instanceMatrix.needsUpdate = true; for (const o of spikes) for (const q of o.list) q.p.sub(d); for (const T of throwPool) { T.a.sub(d); T.q.sub(d); } for (const w of twisters) w.m.position.sub(d); for (const c of team) c.m.position.sub(d); if (quakeW) quakeW.p.sub(d); for (const q of blitzQ) if (q.q) q.q.sub(d); FU.cut.value.x -= d.x; FU.cut.value.y -= d.z; if (hole) hole.g.position.sub(d); if (novaW) { novaW.p.sub(d); novaW.m.position.sub(d); } if (shardList) for (const s of shardList) s.p.sub(d); return true;
 }
 
 /* ---------- hud ---------- */
@@ -1335,15 +1432,16 @@ function mark(el, p, text) { if (!p) { el.style.display = 'none'; return; } tmp.
 let hudT = 0;
 let modeS = ''; const flyB = document.querySelector('#tb [data-t=fly]');
 function hud(dt) {
-  mark($('mg'), gate.on ? gate.m.position : null, `Gate ${Math.round(gate.m.position.distanceTo(P.pos))} m`); mark($('mb'), boss && !boss.fall ? tmp.copy(boss.pos).setY(190).clone() : null, boss ? `Colossus ${Math.ceil(boss.hp / boss.full * 100)}%` : '');
-  mark($('ml'), nearMark && P.pos.y < 6000 ? tmp.set(nearMark.x, 300, nearMark.z).clone() : null, nearMark ? `${nearMark.m.n} ${(nearMark.d / 1000).toFixed(1)} km` : '');
+  mark($('mg'), gate.on && !rival ? gate.m.position : null, `Gate ${Math.round(gate.m.position.distanceTo(P.pos))} m`); mark($('mb'), boss && !boss.fall ? tmp.copy(boss.pos).setY(190).clone() : null, boss ? `Colossus ${Math.ceil(boss.hp / boss.full * 100)}%` : '');
+  mark($('ml'), !rival && nearMark && P.pos.y < 6000 ? tmp.set(nearMark.x, 300, nearMark.z).clone() : null, nearMark ? `${nearMark.m.n} ${(nearMark.d / 1000).toFixed(1)} km` : '');
   mark($('mm'), moon.visible && P.pos.y > 3000 ? moon.position : null, 'Moon');
+  hudRival();
   const chg = max(P.charge || 0, P.jc || 0); $('chg').style.opacity = chg > .06 ? 1 : 0; $('chg').firstElementChild.style.transform = `scaleX(${chg})`; $('chg').classList.toggle('full', chg >= 1);
-  { const on = P.tc > .03 && !tun, rd = timeReady(); $('tw').style.opacity = on ? 1 : 0; $('tw').classList.toggle('rd', on && rd); if (on) { $('twg').textContent = rd ? `${touch ? 'Tap' : 'Press T'}: ${ERAS[nextEra].n}` : `Bending time ${Math.floor(P.tc * 100)}%`; $('tw').querySelector('i').style.transform = `scaleX(${min(1, P.tc)})`; } }
+  { const on = P.tc > .03 && !tun && !rival, rd = timeReady(); $('tw').style.opacity = on ? 1 : 0; $('tw').classList.toggle('rd', on && rd); if (on) { $('twg').textContent = rd ? `${touch ? 'Tap' : 'Press T'}: ${ERAS[nextEra].n}` : `Bending time ${Math.floor(P.tc * 100)}%`; $('tw').querySelector('i').style.transform = `scaleX(${min(1, P.tc)})`; } }
   if ((hudT -= dt) > 0) return; hudT = .06; const v = P.vel.length();
   { const st = P.land ? 'Landing' : P.fly ? 'Flying' : P.gl ? 'Gliding' : P.sw ? 'Swinging' : P.ground ? 'On foot' : 'In the air', h = st + '|' + P.fly; if (h !== modeS) { modeS = h; $('mode').innerHTML = `${st} <kbd>F</kbd> ${P.fly ? 'to land' : 'to fly'}`; $('mode').classList.toggle('fl', P.fly); flyB.textContent = P.fly ? 'Land' : 'Fly'; flyB.classList.toggle('on', P.fly); } }
   $('kmh').textContent = Math.round(v * 3.6).toLocaleString('en-US'); $('mach').textContent = v > 343 ? `km/h, Mach ${(v / 343).toFixed(1)}` : 'km/h'; $('kmh').style.color = P.over ? 'var(--gold)' : ''; const hot = smooth(200, 14000, v); $('spd').style.transform = `scale(${1 + hot * .28}) translate(${calm ? 0 : rnd(-3, 3) * hot}px,${calm ? 0 : rnd(-3, 3) * hot}px)`; $('kmh').style.textShadow = hot > .02 ? `0 0 ${10 + 40 * hot}px #${col().getHexString()}` : ''; $('tier').textContent = recT > 0 ? 'New speed record' : speedTier ? TIERS[speedTier - 1][1] : '';
-  $('combo').textContent = combo.n >= 3 ? `Combo ${Math.floor(combo.n)}, rank gains x${mult().toFixed(1)}` : ''; $('ch').style.display = ch ? '' : 'none'; if (ch) { $('cht').textContent = `${ch.c.t(ch.n)}. ${Math.ceil(ch.t)} s left`; $('chb').style.transform = `scaleX(${clamp(ch.p / ch.n, 0, 1)})`; }
+  $('combo').textContent = combo.n >= 3 ? `Combo ${Math.floor(combo.n)}, rank gains x${mult().toFixed(1)}` : ''; $('ch').style.display = ch && !rival ? '' : 'none'; if (ch) { $('cht').textContent = `${ch.c.t(ch.n)}. ${Math.ceil(ch.t)} s left`; $('chb').style.transform = `scaleX(${clamp(ch.p / ch.n, 0, 1)})`; }
   $('rank').textContent = RANKS[S.rank] + (S.asc ? ' +' + S.asc : ''); $('xp').style.transform = `scaleX(${S.xp / need()})`; $('hp').style.transform = `scaleX(${max(0, P.hp) / 100})`; $('next').textContent = `${Math.floor(S.xp / need() * 100)}% to ${S.rank < LAST ? RANKS[S.rank + 1] : 'Ascension ' + (S.asc + 1)}`;
   $('info').textContent = `${era ? ERAS[era].n : REGION[cellAt(P.pos.x, P.pos.z).bio]}\nPower level ${level() < 1e9 ? Math.round(level()).toLocaleString('en-US') : level().toExponential(1)}\nHeight ${(1.9 * P.size).toFixed(1)} m\nAltitude ${Math.round(P.pos.y).toLocaleString('en-US')} m\nLevelled ${S.smashed.toLocaleString('en-US')}` + (gate.n > 1 ? `\nGate chain ${gate.n}` : '');
   for (const a of ABIL) { a.el.classList.toggle('lock', S.rank < a.r); if (a.id === 'giant') a.el.classList.toggle('on', P.big); if (P[a.id] > 0) a.el.classList.add('on'); else if (a.id === 'shield' || a.id === 'ghost') a.el.classList.remove('on'); if (a.id === 'slow') a.el.classList.toggle('on', P.slow > 0); a.el.lastElementChild.style.transform = `scaleY(${a.t > 0 ? a.t / a.max : 0})`; }
@@ -1352,10 +1450,11 @@ function hud(dt) {
 /* ---------- loop ---------- */
 let last = performance.now(), cx0 = null, cz0 = null, slowFrames = 0, frames = 0, saveT = 0;
 function step(dt) {
+  if (hitStop > 0) { hitStop -= dt; dt *= .1; } // a beat of stillness when a heavy blow lands
   fxBudget = 5; U.time.value += dt; updPad(dt);
   if (running) {
     simT += dt; P.slow = max(0, P.slow - dt); const wdt = dt * (P.slow > 0 ? .12 : 1); for (const a of ABIL) a.t = max(0, a.t - dt);
-    updPlayer(dt); updTime(dt); updDinos(wdt); updWeb(); if (!tun) updGate(prev); updFoes(dt, wdt); updCars(wdt); updBeam(dt); updPunch(dt, wdt); updPowers(dt, wdt); updGoals(dt); updFire(dt); updSpeedFx(); updFx(dt, wdt); if ((saveT += dt) > 5) { saveT = 0; save(); }
+    updPlayer(dt); updTime(dt); updDinos(wdt); updWeb(); if (!tun) updGate(prev); updFoes(dt, wdt); updRival(dt, wdt); updCars(wdt); updBeam(dt); updPunch(dt, wdt); updPowers(dt, wdt); updGoals(dt); updFire(dt); updSpeedFx(); updFx(dt, wdt); if ((saveT += dt) > 5) { saveT = 0; save(); }
     if (ac) { const s = surge(), v = P.vel.length(); wind.gain.value = clamp(v / 300, 0, 1) * .28 + s * .1; windF.frequency.value = 250 + min(v, 3000) * .9; drone.gain.value = .03 + S.rank * .006 + s * .05; if ((beat -= dt) < 0) { beat = .42 - s * .27; beatN++; if (s > .08) tone(SCALE[(beatN * 3 + (beatN >> 3)) % 8] / (beatN % 4 ? 1 : 2), .25, .05 + s * .05); } }
   } else if (simT === 0) updCars(dt);
   const moved = rebase() || eraDirty, cx = Math.round(P.pos.x / CELL) + offX, cz = Math.round(P.pos.z / CELL) + offZ;
@@ -1369,7 +1468,7 @@ function loop(now) {
 }
 addEventListener('pagehide', save);
 trailP.forEach(p => p.copy(P.pos));
-window.godspeed = { P, S, keys, step, draw, addXp, need, use, ABIL, foes, get boss() { return boss; }, spawnBoss, breakTime, dinos, ERAS, stick, gp, get era() { return era; }, get autoRun() { return autoRun; }, get tun() { return tun; }, get zip() { return zip; }, get rew() { return rew; }, solid, floorY, lapse, grass, U, get build() { return build; }, set build(v) { build = v; }, MARKS, travel, openMap, closeMap, combo, stat, taken, biome, land, get ch() { return ch; }, set ch(v) { ch = v; }, CH, cellAt, play, pause, moon, gate, dead, camera, renderer, shatterAt: () => moon.position, set sky(i) { skyI = i; }, set fire(v) { firing = v; }, set punch(v) { punching = v; }, get off() { return [offX, offZ]; } };
+window.godspeed = { P, S, keys, step, draw, addXp, need, use, ABIL, foes, get boss() { return boss; }, spawnBoss, breakTime, dinos, ERAS, stick, gp, get era() { return era; }, get autoRun() { return autoRun; }, get tun() { return tun; }, get zip() { return zip; }, get rew() { return rew; }, solid, floorY, lapse, callRival, strike, RIVALS, get rival() { return rival; }, set rivalT(v) { rivalT = v; }, grass, U, get build() { return build; }, set build(v) { build = v; }, MARKS, travel, openMap, closeMap, combo, stat, taken, biome, land, get ch() { return ch; }, set ch(v) { ch = v; }, CH, cellAt, play, pause, moon, gate, dead, camera, renderer, shatterAt: () => moon.position, set sky(i) { skyI = i; }, set fire(v) { firing = v; }, set punch(v) { punching = v; }, get off() { return [offX, offZ]; } };
 { // Draw one frame with every effect present so no shader has to compile mid-game
   const w = [glow('#fff'), twM, shotMat, vmat, new THREE.MeshLambertMaterial({ emissive: '#fff' })].map(m => { const o = new THREE.Mesh(cube, m); o.frustumCulled = false; o.position.y = -500; scene.add(o); return o; }), hid = [tube, clocks, ...echoes, web, suitWing, ...DK.map(k => k.m), cone, shieldM, ...rings, shards, beam, halo, wings, gate.m];
   step(.001); const was = hid.map(o => o.visible); hid.forEach(o => { o.visible = true; }); draw(); hid.forEach((o, i) => { o.visible = was[i]; }); w.forEach(o => scene.remove(o));

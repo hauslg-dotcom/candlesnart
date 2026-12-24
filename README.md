@@ -68,5 +68,5 @@ at the top of `game.js`; abilities and their unlock ranks are in `ABIL`.
 Regions and landmarks are `biome()` and `MARKS`. The far-ground shader repeats
 `land()` and `biome()` in GLSL (`LD`, `BI`), so change both together. Time travel
 ages are `ERAS` and `EMAP`, and the time break itself is `breakTime()` and
-`updTime()`; swinging, gliding, zipping and landing are in `moveMode()`. The hero's
+`updTime()`; swinging, gliding, zipping and landing are in `moveMode()`. Rivals are `RIVALS`, `strike()` and `updRival()` (one per age). The hero's
 size per rank is `heroSize()` and the muscle build is `muscle()`.
