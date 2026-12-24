@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Godspeed</title>
-<meta name="claude:search" content="A 3D open-world superhero game in an endless port city. The player runs, flies, runs up towers and across water, and every bit of speed becomes divinity that unlocks powers such as charged punches that split the sea, lightning, giant size, black holes and meteors. Third-person view, golden dusk look, keyboard and mouse or touch.">
+<meta name="claude:search" content="A 3D open-world superhero game in an endless world of cities, deserts, snowfields, jungle and a volcano. The player runs, flies, runs up towers and across water, and every bit of speed becomes divinity that unlocks powers such as charged punches that split the sea, lightning, giant size, black holes and meteors. Third-person view, golden dusk look, keyboard and mouse or touch.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Extra+Condensed:wght@600;800&family=Saira:wght@400;600&display=swap">
 <style>
@@ -21,12 +21,15 @@ body.play #hud{opacity:1}
 #shield{height:5px;width:60%}#shield i{background:#9ff0e6}
 #next{font-size:14px}
 #spd{position:absolute;left:22px;bottom:18px}
+#spd{transform-origin:0 100%}#tier{font-size:20px;font-weight:600;color:var(--gold);height:28px}
+#combo{font-size:17px;font-weight:600;color:var(--gold);margin-top:8px}#ch{margin-top:14px;font-size:15px}#ch .bar{height:6px;width:75%}#ch .bar i{background:var(--red)}
+#map{position:fixed;inset:0;display:none;gap:28px;padding:28px;background:#142a30;overflow:auto;align-items:center;justify-content:center;flex-wrap:wrap}body.map #map{display:flex}body.map #menu{display:none}#map h2{font-size:52px;margin-bottom:12px}#mapc{position:static;width:min(74vh,88vw);height:auto;display:block;border-radius:4px}#map>div:last-child{width:300px}#marks{display:grid;gap:7px;margin:14px 0}#marks button{background:#fff3dc22;text-align:left}#marks button:disabled{opacity:.6;cursor:default}#mapx{background:var(--red);color:#fff}
 #spd .num{font-size:92px;font-variant-numeric:tabular-nums}
 #info{position:absolute;right:22px;top:18px;text-align:right;font-size:14px;white-space:pre-line}
 #cross{position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:var(--cream);box-shadow:0 0 0 2px #0b1c2266}
 #chg{position:absolute;left:50%;top:calc(50% + 26px);width:150px;margin:0 0 0 -75px;opacity:0}#chg.full i{background:var(--red)}
-#abil{position:absolute;right:18px;bottom:18px;display:grid;grid-template-columns:repeat(5,74px);gap:6px;pointer-events:auto}
-#abil button{position:relative;height:62px;padding:5px;background:#142a30c8;overflow:hidden;font-size:13px;line-height:1.1;display:flex;flex-direction:column;justify-content:space-between;text-align:left;text-shadow:none}
+#abil{position:absolute;right:18px;bottom:18px;display:grid;grid-template-columns:repeat(10,62px);gap:5px;pointer-events:auto}
+#abil button{position:relative;height:58px;padding:5px;background:#142a30c8;overflow:hidden;font-size:12px;line-height:1.05;display:flex;flex-direction:column;justify-content:space-between;text-align:left;text-shadow:none}
 #abil b.k{font-size:21px;color:var(--gold)}
 #abil button.lock{opacity:.42}#abil button.on{background:var(--red)}#abil button.on b{color:#fff}
 #abil i{position:absolute;inset:0;background:#0b1c22c0;transform-origin:0 100%;transform:scaleY(0)}
@@ -54,36 +57,38 @@ details{margin-top:16px;max-width:980px}summary{cursor:pointer;font-weight:600;p
 .touch #keyhelp{display:none}
 #stick{position:absolute;left:18px;bottom:26px;width:130px;height:130px;border-radius:50%;background:#142a3080;pointer-events:auto;touch-action:none}
 #stick i{position:absolute;left:39px;top:39px;width:52px;height:52px;border-radius:50%;background:var(--cream)}
-#tb{position:absolute;right:12px;bottom:150px;display:grid;grid-template-columns:repeat(2,74px);gap:7px;pointer-events:auto}
-#tb button{background:#142a30c8;padding:4px;height:54px;font-size:15px;touch-action:none}#tb button.on{background:var(--red)}
+#tb{position:absolute;right:10px;bottom:122px;display:grid;grid-template-columns:repeat(3,62px);gap:6px;pointer-events:auto}
+#tb button{background:#142a30c8;padding:2px;height:50px;font-size:14px;touch-action:none}#tb button.on{background:var(--red)}
 .touch #spd{bottom:165px}.touch #spd .num{font-size:58px}
-.touch #abil{grid-template-columns:repeat(5,minmax(0,1fr));right:8px;bottom:8px;gap:4px;width:min(62vw,390px)}
-.touch #abil button{height:60px;font-size:0;align-items:center;justify-content:center}.touch #abil b.k{font-size:15px}
+.touch #abil{grid-template-columns:none;grid-template-rows:46px 46px;grid-auto-flow:column;grid-auto-columns:58px;right:8px;bottom:8px;gap:5px;max-width:min(62vw,460px);overflow-x:auto;touch-action:pan-x}.touch #abil .lock{display:none}
+.touch #abil button{height:46px;min-height:0;touch-action:pan-x;font-size:0;align-items:center;justify-content:center}.touch #abil b.k{font-size:15px}
 @media(max-height:520px){.touch #tb{grid-template-columns:repeat(4,64px);bottom:134px}.touch #spd .num{font-size:44px}}
 @media(max-width:640px){.rank{font-size:32px}#spd .num{font-size:64px}#info{font-size:13px;right:12px}#top{left:14px;top:12px}
-.touch #abil{width:calc(100vw - 172px)}.touch #abil button{height:46px;min-height:0}.touch #abil b.k{font-size:13px;overflow:hidden}}
-@media(max-width:900px){body:not(.touch) #abil{grid-template-columns:repeat(5,58px)}body:not(.touch) #abil button{font-size:0}}
+.touch #abil{max-width:calc(100vw - 172px)}}
+@media(max-width:1180px){body:not(.touch) #abil{grid-template-columns:repeat(10,50px)}body:not(.touch) #abil button{font-size:11px;height:46px;min-height:0;padding:4px}body:not(.touch) #abil b.k{font-size:16px}}
+@media(max-width:900px){body:not(.touch) #abil{grid-template-columns:repeat(5,50px)}}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 </head><body>
 <canvas id="c" aria-label="Game view"></canvas>
 <div id="hurt"></div><div id="flash"></div>
 <div id="hud">
- <div id="top"><div class="rank" id="rank">Mortal</div><div class="bar"><i id="xp"></i></div><div id="next"></div><div class="bar" id="shield"><i id="hp"></i></div></div>
+ <div id="top"><div class="rank" id="rank">Mortal</div><div class="bar"><i id="xp"></i></div><div id="next"></div><div class="bar" id="shield"><i id="hp"></i></div><div id="ch"><div id="cht"></div><div class="bar"><i id="chb"></i></div></div><div id="combo"></div></div>
  <div id="info"></div><div id="cross"></div><div class="bar" id="chg"><i></i></div>
- <div class="mk" id="mg"></div><div class="mk boss" id="mb"></div><div class="mk" id="mm"></div>
- <div id="spd"><div class="num" id="kmh">0</div><div id="mach">km/h</div></div>
+ <div class="mk" id="mg"></div><div class="mk boss" id="mb"></div><div class="mk" id="mm"></div><div class="mk" id="ml"></div>
+ <div id="spd"><div id="tier"></div><div class="num" id="kmh">0</div><div id="mach">km/h</div></div>
  <div id="toast"><h2 id="th"></h2><p id="tp"></p></div>
- <div id="touch"><div id="stick"><i></i></div><div id="tb"><button data-t="punch">Punch</button><button data-t="KeyX">Power</button><button data-t="view">View</button><button data-t="sky">Sky</button><button data-t="fly">Fly</button><button data-t="boost">Boost</button><button data-t="Space">Up</button><button data-t="KeyC">Down</button></div></div>
+ <div id="touch"><div id="stick"><i></i></div><div id="tb"><button data-t="punch">Punch</button><button data-t="KeyX">Power</button><button data-t="view">View</button><button data-t="sky">Sky</button><button data-t="map">Map</button><button data-t="menu">Menu</button><button data-t="fly">Fly</button><button data-t="boost">Boost</button><button data-t="Space">Up</button><button data-t="KeyC">Down</button></div></div>
  <div id="abil"></div>
 </div>
 <div id="menu">
  <h1>Godspeed</h1>
  <p id="lead">Run. Fly. Break the sky. Your aura grows as you do: every metre you cover at speed turns into divinity, and divinity turns into power.</p>
- <div class="row"><button id="start" disabled>Loading city</button><button id="god">Start as a god</button><button id="qual" class="q">Graphics: high</button><button id="snd" class="q">Sound: on</button><button id="reset" class="q">Reset progress</button></div>
+ <div class="row"><button id="start" disabled>Loading city</button><button id="god">Start as a god</button><button id="mapb" class="q">World map</button><button id="qual" class="q">Graphics: high</button><button id="snd" class="q">Sound: on</button><button id="reset" class="q">Reset progress</button></div>
  <details id="keyhelp"><summary>Controls</summary><div id="keys"></div></details>
  <details><summary>Feats <span id="fc"></span></summary><div id="feats"></div></details>
 </div>
+<div id="map"><div><h2>World map</h2><canvas id="mapc" width="560" height="560"></canvas></div><div><p>Find a landmark to unlock travel to it. Each one is worth half a rank or more.</p><div id="marks"></div><button id="mapx">Back to the sky</button></div></div>
 <script>addEventListener('error',e=>{const s=document.getElementById('start');if(s.disabled)s.textContent='Could not load. Refresh to retry'},true)</script>
 <script type="module" src="game.js"></script>
 </body></html>

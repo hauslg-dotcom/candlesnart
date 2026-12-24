@@ -53,7 +53,8 @@ If the CDN is unreachable, the site degrades to the static storyboard mode.
 
 **To play, open `godspeed/godspeed.html`.** It is one offline file.
 
-A 3D open-world speed and flight game in an endless port city. The source is
+A 3D open-world speed and flight game in an endless world of cities, desert,
+snow, jungle and a volcano. The source is
 `godspeed/index.html` (page, HUD, menu) and `godspeed/game.js`; after editing,
 run `godspeed/build.mjs` (see its header) to repack the single file.
 Three.js 0.170.0 loads from jsDelivr. Serve the folder and open it:
@@ -64,3 +65,5 @@ python3 -m http.server 8000 --directory godspeed
 
 Progression lives in `RANKS`, `TOP` (sprint speed in m/s per rank) and `need()`
 at the top of `game.js`; abilities and their unlock ranks are in `ABIL`.
+Regions and landmarks are `biome()` and `MARKS`. The far-ground shader repeats
+`land()` and `biome()` in GLSL (`LD`, `BI`), so change both together.
