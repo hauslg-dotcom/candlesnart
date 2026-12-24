@@ -48,3 +48,16 @@ If the CDN is unreachable, the site degrades to the static storyboard mode.
   (see `.photo-note` in the shop section).
 - Swap the placeholder tagline/copy for the brand's real voice if it differs.
 - Point the contact form at a real endpoint (currently a `mailto:` placeholder).
+
+## Godspeed (separate project, in `godspeed/`)
+
+A 3D open-world speed and flight game in an endless port city. Two files, no
+build step: `godspeed/index.html` (page, HUD, menu) and `godspeed/game.js`.
+Three.js 0.170.0 loads from jsDelivr. Serve the folder and open it:
+
+```
+python3 -m http.server 8000 --directory godspeed
+```
+
+Progression lives in `RANKS`, `TOP` (sprint speed in m/s per rank) and `need()`
+at the top of `game.js`; abilities and their unlock ranks are in `ABIL`.
