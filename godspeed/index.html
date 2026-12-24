@@ -21,6 +21,7 @@ body.play #hud{opacity:1}
 #shield{height:5px;width:60%}#shield i{background:#9ff0e6}
 #next{font-size:14px}
 #spd{position:absolute;left:22px;bottom:18px}
+#mode{font-size:17px;font-weight:600;background:#142a30c8;padding:5px 12px;width:max-content;border-radius:4px}#mode.fl{background:var(--gold);color:var(--ink);text-shadow:none}#mode kbd{font:inherit;border:2px solid;border-radius:4px;padding:0 7px;margin:0 3px}.touch #mode{display:none}
 #spd{transform-origin:0 100%}#tier{font-size:20px;font-weight:600;color:var(--gold);height:28px}
 #combo{font-size:17px;font-weight:600;color:var(--gold);margin-top:8px}#ch{margin-top:14px;font-size:15px}#ch .bar{height:6px;width:75%}#ch .bar i{background:var(--red)}
 #map{position:fixed;inset:0;display:none;gap:28px;padding:28px;background:#142a30;overflow:auto;align-items:center;justify-content:center;flex-wrap:wrap}body.map #map{display:flex}body.map #menu{display:none}#map h2{font-size:52px;margin-bottom:12px}#mapc{position:static;width:min(74vh,88vw);height:auto;display:block;border-radius:4px}#map>div:last-child{width:300px}#eras,#marks{display:grid;gap:7px;margin:10px 0}#eras button{background:#fff3dc22;text-align:left}#eras button.on{background:var(--gold);color:var(--ink)}#eras button:disabled{opacity:.6}#marks button{background:#fff3dc22;text-align:left}#marks button:disabled{opacity:.6;cursor:default}#mapx{background:var(--red);color:#fff}
@@ -28,7 +29,9 @@ body.play #hud{opacity:1}
 #info{position:absolute;right:22px;top:18px;text-align:right;font-size:14px;white-space:pre-line}
 #cross{position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:var(--cream);box-shadow:0 0 0 2px #0b1c2266}
 #chg{position:absolute;left:50%;top:calc(50% + 26px);width:150px;margin:0 0 0 -75px;opacity:0}#chg.full i{background:var(--red)}
-#tw{position:absolute;left:50%;top:62%;width:260px;margin-left:-130px;text-align:center;font-weight:600;font-size:18px;opacity:0}#tw i{background:#9ff0e6}#abil button.sel{outline:3px solid var(--gold)}
+#tw{position:absolute;left:50%;top:60%;width:360px;max-width:92vw;transform:translateX(-50%);text-align:center;opacity:0;transition:opacity .2s}#tw i{background:#9ff0e6}.twr{display:flex;gap:6px}.twr button{background:#142a30c8;padding:4px 14px;font-size:16px;white-space:nowrap;pointer-events:none}#twg{flex:1}#twp,#twn{visibility:hidden}#tw.rd button{pointer-events:auto;visibility:visible}#tw.rd #twg{background:var(--gold);color:var(--ink);text-shadow:none}.touch #tw{top:39%}
+#tt{position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity .35s;text-align:center;text-shadow:0 2px 18px #0b1c22}#tt::before,#tt::after{content:"";position:absolute;left:0;right:0;height:10vh;background:#000;transform:scaleY(0);transition:transform .5s}#tt::before{top:0;transform-origin:0 0}#tt::after{bottom:0;transform-origin:0 100%}body.tt.play #tt{opacity:1}body.tt.play #tt::before,body.tt.play #tt::after{transform:none}#yr{position:absolute;left:0;right:0;bottom:16vh;font-size:clamp(40px,7.5vw,104px);font-variant-numeric:tabular-nums}#yl{position:absolute;left:0;right:0;bottom:12.5vh;font-size:20px;font-weight:600}
+body.tt #hud>:not(#toast){opacity:0!important;transition:opacity .3s;pointer-events:none}body.tt #tw button,body.tt #abil,body.tt #touch *{pointer-events:none}#abil button.sel{outline:3px solid var(--gold)}
 #abil{position:absolute;right:18px;bottom:18px;display:grid;grid-template-columns:repeat(11,60px);gap:5px;pointer-events:auto}
 #abil button{position:relative;height:58px;padding:5px;background:#142a30c8;overflow:hidden;font-size:12px;line-height:1.05;display:flex;flex-direction:column;justify-content:space-between;text-align:left;text-shadow:none}
 #abil b.k{font-size:21px;color:var(--gold)}
@@ -74,12 +77,12 @@ details{margin-top:16px;max-width:980px}summary{cursor:pointer;font-weight:600;p
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 </head><body>
 <canvas id="c" aria-label="Game view"></canvas>
-<div id="hurt"></div><div id="flash"></div>
+<div id="hurt"></div><div id="tt"><div id="yr" class="num"></div><div id="yl"></div></div><div id="flash"></div>
 <div id="hud">
  <div id="top"><div class="rank" id="rank">Mortal</div><div class="bar"><i id="xp"></i></div><div id="next"></div><div class="bar" id="shield"><i id="hp"></i></div><div id="ch"><div id="cht"></div><div class="bar"><i id="chb"></i></div></div><div id="combo"></div></div>
- <div id="info"></div><div id="cross"></div><div class="bar" id="chg"><i></i></div><div id="tw"><span></span><div class="bar"><i></i></div></div>
+ <div id="info"></div><div id="cross"></div><div class="bar" id="chg"><i></i></div><div id="tw"><div class="bar"><i></i></div><div class="twr"><button id="twp" aria-label="Earlier age" tabindex="-1">&lt;</button><button id="twg" tabindex="-1"></button><button id="twn" aria-label="Later age" tabindex="-1">&gt;</button></div></div>
  <div class="mk" id="mg"></div><div class="mk boss" id="mb"></div><div class="mk" id="mm"></div><div class="mk" id="ml"></div>
- <div id="spd"><div id="tier"></div><div class="num" id="kmh">0</div><div id="mach">km/h</div></div>
+ <div id="spd"><div id="mode"></div><div id="tier"></div><div class="num" id="kmh">0</div><div id="mach">km/h</div></div>
  <div id="toast"><h2 id="th"></h2><p id="tp"></p></div>
  <div id="touch"><div id="stick"><i></i></div><div id="tb"><button data-t="punch">Punch</button><button data-t="KeyX">Power</button><button data-t="view">View</button><button data-t="Swing">Swing</button><button data-t="fly">Fly</button><button data-t="boost">Boost</button><button data-t="Space">Up</button><button data-t="KeyC">Down</button></div><div id="tm"><button data-t="sky">Sky</button><button data-t="map">Map</button><button data-t="menu">Menu</button></div></div>
  <div id="abil"></div>
@@ -92,7 +95,7 @@ details{margin-top:16px;max-width:980px}summary{cursor:pointer;font-weight:600;p
  <details id="keyhelp"><summary>Controls</summary><div id="keys"></div></details>
  <details><summary>Feats <span id="fc"></span></summary><div id="feats"></div></details>
 </div>
-<div id="map"><div><h2>World map</h2><canvas id="mapc" width="560" height="560"></canvas></div><div><p>Pick an age, then run flat out on the ground until time breaks.</p><div id="eras"></div><p>Find a landmark to unlock travel to it. Each one is worth half a rank or more.</p><div id="marks"></div><button id="mapx">Back to the sky</button></div></div>
+<div id="map"><div><h2>World map</h2><canvas id="mapc" width="560" height="560"></canvas></div><div><p>Pick an age, go flat out until the time bar fills, then press T or tap the bar.</p><div id="eras"></div><p>Find a landmark to unlock travel to it. Each one is worth half a rank or more.</p><div id="marks"></div><button id="mapx">Back to the sky</button></div></div>
 <script>addEventListener('error',e=>{const s=document.getElementById('start');if(s.disabled)s.textContent='Could not load. Refresh to retry'},true)</script>
 <script type="module" src="game.js"></script>
 </body></html>
