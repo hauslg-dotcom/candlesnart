@@ -66,4 +66,5 @@ python3 -m http.server 8000 --directory godspeed
 Progression lives in `RANKS`, `TOP` (sprint speed in m/s per rank) and `need()`
 at the top of `game.js`; abilities and their unlock ranks are in `ABIL`.
 Regions and landmarks are `biome()` and `MARKS`. The far-ground shader repeats
-`land()` and `biome()` in GLSL (`LD`, `BI`), so change both together.
+`land()` and `biome()` in GLSL (`LD`, `BI`), so change both together. Time travel
+ages are `ERAS` and `EMAP`; swinging, gliding and zipping are in `moveMode()`.
