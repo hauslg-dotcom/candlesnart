@@ -70,3 +70,20 @@ Regions and landmarks are `biome()` and `MARKS`. The far-ground shader repeats
 ages are `ERAS` and `EMAP`, and the time break itself is `breakTime()` and
 `updTime()`; swinging, gliding, zipping and landing are in `moveMode()`. Rivals are `RIVALS`, `strike()` and `updRival()` (one per age). The hero's
 size per rank is `heroSize()` and the muscle build is `muscle()`.
+
+## Duskline (separate project, in `duskline/`)
+
+**To play, open `duskline/duskline.html`.** It is one offline file.
+
+A third-person swinging game in a painted city at sunset: six timed routes,
+sixty lanterns, wall running, dives, air bursts and zips. Everything (city,
+hero, textures, music) is generated in code, with no image or model files.
+
+- `look.js`: brush texture, sunset lighting and haze (`PAINT`), sky, final image pass
+- `city.js`: city plan, colliders, baked sunlight, building, street, tree and car shaders
+- `hero.js`: the hero's sculpted body (`PARTS`), skeleton, poses (`POSE`) and scarf
+- `main.js`: movement, camera, routes (`ROUTES`), HUD, sound and input
+
+Swings are guided arcs along your heading (`hook()` and the `swing` branch of
+`step()`), not a free pendulum. After editing, run `duskline/build.mjs` (see its
+header) to repack the single file.

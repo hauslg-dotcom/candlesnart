@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Duskline</title>
+<meta name="claude:search" content="Duskline is a third-person 3D swinging game in a painted city at sunset. You play Wren, a courier who swings between towers on a line of light, runs up walls, dives and lands rolling. There are six timed delivery routes with medals and sixty lanterns to find. Purple shadows, orange light, ink outlines; plays with a trackpad, mouse, controller or touch.">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@500;600&family=Big+Shoulders+Display:wght@800;900&display=swap">
+<style>
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:#18152f;color:#ffedcf;font:500 16px/1.4 Barlow,system-ui,sans-serif;user-select:none;-webkit-user-select:none;overscroll-behavior:none}
+canvas{display:block}#c{position:fixed;inset:0;width:100%;height:100%;touch-action:none;outline:none}
+b,h1,.n{font-family:"Big Shoulders Display",Impact,sans-serif;font-weight:900;font-style:italic}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}button:focus-visible,input:focus-visible{outline:3px solid #38f0dc;outline-offset:2px}
+.hud{position:fixed;pointer-events:none;opacity:0;transition:opacity .3s}.play .hud{opacity:1}
+.sl{background:#18152fd9;transform:skewX(-9deg);padding:6px 18px}.sl>*{transform:skewX(9deg)}
+#map{left:18px;top:18px;width:150px;height:150px;border-radius:50%;border:4px solid #ffedcf;box-shadow:0 0 0 4px #18152f}
+#lb{left:186px;top:26px;display:flex;gap:9px;align-items:center;font-weight:600}#lb::before{content:"";width:12px;height:16px;border-radius:45%;background:#ffae42;box-shadow:0 0 12px #ff8a2a}
+#race{left:50%;top:18px;margin-left:-120px;width:240px;text-align:center}#clk{font-size:46px;line-height:1}#race p{font-weight:600;font-size:15px}
+#sp{right:26px;bottom:22px;text-align:right}#kmh{font-size:74px;line-height:.86}#sp small{font-size:15px;font-weight:600}
+#fb{height:9px;width:210px;background:#18152fd9;margin:8px 0 7px auto;transform:skewX(-20deg);overflow:hidden}#flow{height:100%;background:linear-gradient(90deg,#ef6161,#ffbd75);transform-origin:0 0;transform:scaleX(0)}
+#pips{display:flex;gap:5px;justify-content:flex-end}#pips i{width:34px;height:11px;transform:skewX(-20deg);background:linear-gradient(90deg,#38f0dc calc(var(--f)*100%),#18152fd9 0)}
+#say{left:0;right:0;top:27%;text-align:center;font:italic 900 34px/1 "Big Shoulders Display",Impact,sans-serif;color:#fff3dc;text-shadow:0 3px 0 #18152f,0 0 22px #ef6161aa;opacity:0!important;transform:translateY(8px) scale(.94);transition:.16s}#say.big{font-size:clamp(44px,8vw,84px)}.play #say.on{opacity:1!important;transform:none}
+#note{left:50%;bottom:46px;translate:-50% 0;max-width:min(560px,calc(100vw - 40px));text-align:center;font-size:18px;opacity:0!important}.play #note.on{opacity:1!important}#note b{color:#ffbd75;font-size:21px}
+#mark,#zip{left:0;top:0}#mark svg{display:block;margin:-17px 0 0 -17px;width:34px;height:34px;fill:#38f0dc;stroke:#18152f;stroke-width:3}#mark span{position:absolute;top:18px;left:-40px;width:80px;text-align:center;font-weight:600;text-shadow:0 0 4px #18152f,0 1px 3px #18152f}
+#zip::before{content:"";position:absolute;width:15px;height:15px;left:-8px;top:-8px;border:3px solid #ffedcf;transform:rotate(45deg);box-shadow:0 0 0 2px #18152f88}
+#menu{position:fixed;inset:0;display:flex;flex-direction:column;gap:16px;padding:22px max(22px,5vw);overflow:auto;background:linear-gradient(90deg,#18152ff2 0,#18152fc4 34%,#18152f00 68%);transition:opacity .25s}.play #menu{opacity:0;pointer-events:none;visibility:hidden}
+#menu>*{max-width:470px;width:100%}#menu>:first-child{margin-top:auto}#menu>:last-child{margin-bottom:auto}h1{font-size:clamp(60px,min(12vw,17vh),132px);line-height:.8;color:#ffce94;text-shadow:0 5px 0 #ef6161}
+#load,#bw{transition:opacity .3s}#bw{height:8px;background:#ffffff22;transform:skewX(-20deg)}#bar{height:100%;background:#ffbd75;transform-origin:0 0;transform:scaleX(.03);transition:transform .2s}.ready #load,.ready #bw{display:none}#main{display:none}.ready #main{display:grid;gap:14px}
+#go{background:#ef6161;color:#18152f;font:italic 900 34px/1 "Big Shoulders Display",Impact,sans-serif;padding:14px 26px;transform:skewX(-9deg);justify-self:start}#go:hover{background:#ffbd75}
+#routes{display:grid;grid-template-columns:1fr 1fr;gap:7px}#routes button{background:#2b2458e6;text-align:left;padding:9px 13px;display:grid;min-height:44px;align-content:start}#routes button:hover{background:#4a3480}#routes b{font-size:23px;line-height:1.05}#routes span{font-size:14px;line-height:1.25;color:#d9c6e8}#routes em{font-style:normal;font-weight:600;font-size:14px;color:#ffbd75;margin-top:auto;padding-top:4px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-weight:600}.row button{background:#2b2458e6;padding:0 14px;min-height:44px;text-transform:none}.row label{display:flex;gap:10px;align-items:center;flex:1 1 210px}input{flex:1;accent-color:#ffbd75;height:44px;min-width:80px}
+#keys{font-size:15px;color:#e6d5ea}#keys b{font-size:17px;color:#ffce94}
+#tc{display:none}.touch.play #tc{display:block}#stick{position:fixed;left:22px;bottom:26px;width:132px;height:132px;border-radius:50%;background:#18152f88;border:3px solid #ffedcf88;touch-action:none}#stick i{position:absolute;left:39px;top:39px;width:48px;height:48px;border-radius:50%;background:#ffedcfcc}
+.tb{position:fixed;width:64px;height:64px;border-radius:50%;background:#18152fb0;border:3px solid #ffedcf88;font-weight:600;font-size:14px;touch-action:none}.tb.dn{background:#ef6161}#bS{width:98px;height:98px;right:22px;bottom:24px;font-size:18px}#bJ{right:128px;bottom:22px}#bB{right:122px;bottom:98px}#bD{right:26px;bottom:134px}#bZ{right:100px;bottom:172px}#bP{right:16px;top:16px;width:48px;height:48px}
+.touch #sp{bottom:auto;top:70px;right:16px}.touch #kmh{font-size:44px}.touch #fb{width:120px}.touch #pips i{width:20px}.touch #map{width:100px;height:100px;left:12px;top:12px}.touch #lb{left:122px;top:16px}.touch #note{bottom:auto;top:128px;font-size:16px}
+@media(max-width:560px){.touch #sp{top:142px}#routes span{display:none}.touch #race{top:62px;margin-left:-70px;width:150px}.touch #clk{font-size:32px}.touch #note{top:180px}#menu{background:#18152fd0}}
+@media(max-height:560px){h1{font-size:54px}#routes{grid-template-columns:1fr 1fr 1fr}#routes span{display:none}#menu>*{max-width:640px}#menu{justify-content:flex-start;gap:10px}}
+</style>
+</head>
+<body>
+<canvas id="c" tabindex="0" aria-label="Duskline game view"></canvas>
+<canvas id="map" class="hud" width="168" height="168"></canvas>
+<div id="lb" class="hud"><span id="lan"></span></div>
+<div id="race" class="hud sl" style="display:none"><div class="n" id="clk"></div><p id="cps"></p><p id="med"></p></div>
+<div id="sp" class="hud"><div class="n" id="kmh">0</div><small>km/h</small><div id="fb"><div id="flow"></div></div><div id="pips"></div></div>
+<div id="say" class="hud"></div><div id="note" class="hud sl"></div>
+<div id="mark" class="hud" style="display:none"><svg viewBox="0 0 34 34"><path d="M17 4 30 29 17 22 4 29z"/></svg><span></span></div><div id="zip" class="hud" style="display:none"></div>
+<div id="tc"><div id="stick"><i></i></div><button class="tb" id="bS">Swing</button><button class="tb" id="bJ">Jump</button><button class="tb" id="bB">Burst</button><button class="tb" id="bD">Dive</button><button class="tb" id="bZ">Zip</button><button class="tb" id="bP" aria-label="Pause">II</button></div>
+<div id="menu"><h1>Duskline</h1><p id="load">Loading</p><div id="bw"><div id="bar"></div></div>
+<div id="main"><button id="go">Leap in</button><div id="routes"></div>
+<div class="row"><label for="sens">Pad turning <input id="sens" type="range" min=".25" max="4" step=".05"><span id="sv"></span></label><button id="q"></button><button id="snd"></button></div>
+<p id="keys"><b>W A S D</b> run and lean, <b>pad</b> steer, <b>Space</b> jump, then hold to swing. <b>Shift</b> sprint, <b>F</b> air burst, <b>Q</b> dive, <b>R</b> zip to the marked ledge, <b>N</b> next route, <b>Backspace</b> restart a route. Run at a wall to climb it.</p></div></div>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<script type="module" src="main.js"></script>
+</body>
+</html>
