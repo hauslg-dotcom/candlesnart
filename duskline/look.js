@@ -39,13 +39,15 @@ float h2(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract(
 vec3 skyBase(vec3 d){float s=dot(normalize(d.xz+1e-4),normalize(sun.xz))*.5+.5,y=max(d.y,0.);
  vec3 hor=mix(M[0],M[1],s*s*s),mid=mix(M[2],M[3],s*s),top=mix(M[4],M[5],s);
  return mix(mix(hor,mid,smoothstep(0.,.2,y)),top,smoothstep(.12,.62,y));}
+float SH=1.; // extra shade a material can bring along, such as a ridge's shadow
 vec3 haze(vec3 c,vec3 P){vec3 V=P-cameraPosition;float d=length(V);vec3 r=V/d;float s=pow(max(dot(normalize(r.xz+1e-4),normalize(sun.xz)),0.),3.);
- vec3 hc=mix(M[9],M[10],s);float f=1.-exp(-pow(d*M[16].z/1750.,1.4));f+=(1.-f)*.22*exp(-max(P.y,0.)/38.)*smoothstep(80.,800.,d);
+ vec3 hc=mix(M[9],M[10],s);float f=1.-exp(-pow(d*M[16].z*mix(1.,.42,smoothstep(120.,640.,max(cameraPosition.y,P.y*.55)))/1750.,1.4));f+=(1.-f)*.22*exp(-max(P.y,0.)/38.)*smoothstep(80.,800.,d);
  return mix(c,hc,min(f,.93));}
 // Light arrives in brushed steps, not smooth gradients: warm where the baked sun reaches, violet where it does not
 vec3 lit(vec3 alb,vec3 N,vec3 P,float b,out float L){
  vec3 m=texture2D(smap,(P.xz+N.xz*2.6-mapR.xy)/mapR.zw).rgb;
- float sh=smoothstep(-1.5,3.5,P.y-m.g+(b-.5)*5.+.8),nd=dot(N,sun)+(b-.5)*.34;
+ if(P.z>1130.||abs(P.x)>1010.)m=vec3(0.);
+ float sh=SH*smoothstep(-1.5,3.5,P.y-m.g+(b-.5)*5.+.8),nd=dot(N,sun)+(b-.5)*.34;
  L=(smoothstep(.02,.16,nd)*.55+smoothstep(.3,.5,nd)*.45)*sh;
  float deep=clamp((m.b-P.y)/70.,0.,1.),up=N.y*.5+.5;
  vec3 amb=mix(M[7],M[8],up)*mix(1.,.5,deep);amb+=M[10]*.27*max(-N.z*.6+.2,0.)*(1.-deep);amb+=M[5]*.26*max(N.z,0.);
@@ -86,7 +88,7 @@ export class Post {
      // Smallest-variance quarter of the neighbourhood: flattens detail into dabs of paint while keeping edges crisp
      vec3 dab(vec2 p){vec3 best=vec3(0.);float bv=1e9;for(int k=0;k<4;k++){vec2 s=vec2(k<2?1.:-1.,(k==0||k==2)?1.:-1.)*px;vec3 a=texture2D(t,p).rgb,b=texture2D(t,p+s*vec2(1.5,.3)).rgb,c=texture2D(t,p+s*vec2(.3,1.5)).rgb,d=texture2D(t,p+s*1.7).rgb;a=min(a,8.);b=min(b,8.);c=min(c,8.);d=min(d,8.);vec3 m=(a+b+c+d)*.25;vec3 v=(a*a+b*b+c*c+d*d)*.25-m*m;float e=(v.r+v.g+v.b)/(dot(m,m)+.02);if(e<bv){bv=e;best=m;}}return best;}
      // Real reflections for flat ground and water: walk the mirrored ray across the picture until it meets something
-     vec3 mirror(vec3 col,vec3 P,float d0){bool wat=abs(P.y+4.)<.12+d0*.0022;bool gr=abs(P.y)<.06+d0*.0012;if(!(wat||(gr&&M[16].x>.03))||d0>1500.)return col;vec3 V=normalize(P-cp);vec4 w=texture2D(brush,P.xz/(wat?vec2(23.,9.):vec2(31.,31.))+(wat?time*.012:0.)),w2=texture2D(brush,P.zx/7.+time*(wat?.02:M[17].x*.05));
+     vec3 mirror(vec3 col,vec3 P,float d0){bool wat=abs(P.y+4.)<.12+d0*.0022;bool gr=abs(P.y)<.06+d0*.0012;if(!(wat||(gr&&M[16].x>.03))||d0>1500.||cp.y>440.)return col;vec3 V=normalize(P-cp);vec4 w=texture2D(brush,P.xz/(wat?vec2(23.,9.):vec2(31.,31.))+(wat?time*.012:0.)),w2=texture2D(brush,P.zx/7.+time*(wat?.02:M[17].x*.05));
       vec3 N=normalize(wat?vec3((w.r-.5)*.10+(w2.b-.5)*.06,1.,(w.g-.5)*.16):vec3((w2.r-.5)*.022,1.,(w2.b-.5)*.022));vec3 R=reflect(V,N);R.y=abs(R.y)+.004;float f=pow(1.-max(dot(-V,N),0.),wat?3.:2.);float k=wat?.12+.75*f:M[16].x*smoothstep(.30,.62,w.g+.12*M[17].x)*(.16+.74*f);if(k<.02)return col;
       float tt=.6+.35*fract(sin(dot(gl_FragCoord.xy,vec2(12.98,78.23)))*43758.5),pt=0.;vec3 hit=vec3(0.);float got=0.;for(int i=0;i<22;i++){vec4 h=VP*vec4(P+R*tt,1.);vec2 s=h.xy/h.w*.5+.5;if(h.w<0.||s.x<0.||s.x>1.||s.y>1.||s.y<0.)break;float ds=D(s);if(h.w>ds&&h.w-ds<(tt-pt)*(wat?3.5:1.8)+(wat?8.:1.5)){hit=min(texture2D(t,s).rgb,5.);got=1.-smoothstep(.75,1.,max(abs(s.x-.5)*2.,s.y));break;}pt=tt;tt*=1.33;}
       return mix(col,hit,got*k);}
@@ -97,6 +99,7 @@ export class Post {
       float d0=D(u);if(q>.5){vec4 wp=iVP*vec4(u*2.-1.,texture2D(dep,u).r*2.-1.,1.);col=mirror(col,wp.xyz/wp.w,d0);
        // soft contact shade in corners and under ledges
        if(d0<260.){float rp=1.5/d0*.8,oc=0.;rp=clamp(rp,px.y*3.,.09);float j=fract(sin(dot(gl_FragCoord.xy,vec2(12.98,78.23)))*43758.5);for(int i=0;i<5;i++){float a=(float(i)+j)*.6283*1.0,l=rp*(.35+.65*fract(float(i)*.618+j));vec2 s=vec2(cos(a)*px.x/px.y,sin(a))*l;float x=2.*d0-D(u+s)-D(u-s);oc+=smoothstep(.02,.5,x/(1.+d0*.012))*(1.-smoothstep(2.,5.,x));}col*=1.-.085*oc*smoothstep(260.,120.,d0);}}
+      {float ce=(cp.y-455.)/30.,cw=exp(-ce*ce)*smoothstep(1250.,900.,length(cp.xz-vec2(0.,2650.)));col=mix(col,M[8]*.9+M[13]*.35+M[6]*.07,cw*(1.-exp(-d0/45.))*.9);} // inside the cloud
       vec2 o=px*1.1;float e=abs(D(u+vec2(o.x,0.))+D(u-vec2(o.x,0.))-2.*d0)+abs(D(u+vec2(0.,o.y))+D(u-vec2(0.,o.y))-2.*d0);float ink=smoothstep(.025,.1,e/d0)*smoothstep(240.,30.,d0);col*=mix(vec3(1.),vec3(.34,.24,.44),ink*.8);
       col+=texture2D(bl,u).rgb*vec3(.26,.20,.25)+texture2D(ray,u).rgb*M[17].z;
       col*=1.;float l=dot(col,vec3(.3,.55,.15));

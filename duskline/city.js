@@ -6,8 +6,8 @@ const { min, max, abs, floor, sin, cos, PI, hypot, exp } = Math;
 export const PX = 100, PZ = 74, AV = 24, ST = 16, NX = 15, NZ = 30, X0 = -NX * PX / 2, Z0 = -NZ * PZ / 2, PARK = [4, 7, 13, 20], WATER = -4;
 export const inPark = (i, j) => i >= PARK[0] && i <= PARK[1] && j >= PARK[2] && j <= PARK[3];
 export const boxes = [], roofs = []; // boxes: solid things to land on and swing from
-const CH = 300, chunks = new Map(), lamps = [], trees = [], tanks = [], signs = [];
-const G = 40, HX = 80, HZ = 90, grid = Array.from({ length: HX * HZ }, () => []), gi = v => floor(v / G);
+const CH = 300; export let earth = { land: () => -1000 }; export const setEarth = e => { earth = e; }; const chunks = new Map(), lamps = [], trees = [], tanks = [], signs = [];
+const G = 40, HX = 80, HZ = 220, grid = Array.from({ length: HX * HZ }, () => []), gi = v => floor(v / G);
 function solid(x, y, z, sx, sy, sz, b) { const o = { x0: x - sx / 2, x1: x + sx / 2, y0: y, y1: y + sy, z0: z - sz / 2, z1: z + sz / 2, roof: !!b, q: 0 }; boxes.push(o); for (let i = gi(o.x0) + HX / 2; i <= gi(o.x1) + HX / 2; i++) for (let j = gi(o.z0) + HZ / 2; j <= gi(o.z1) + HZ / 2; j++) grid[j * HX + i]?.push(o); if (b) roofs.push(o); return o; }
 let far = false;
 function box(x, y, z, sx, sy, sz, st, c, seed = 0, k = 0) { const key = far ? 'far' + floor(Math.atan2(z, x) * 2) : floor(x / CH) + ',' + floor(z / CH); let a = chunks.get(key); if (!a) chunks.set(key, a = []); a.push(x, y, z, st, sx, sy, sz, seed, c[0], c[1], c[2], k); }
@@ -43,7 +43,7 @@ function lots(x0, z0, x1, z1, s, lvl) {
   if (lvl < 5 && max(w, d) > goal * 1.35) { const k = .4 + hash(s, 1) * .2; if (w > d) { lots(x0, z0, x0 + w * k, z1, s * 2 + 1, lvl + 1); lots(x0 + w * k, z0, x1, z1, s * 2 + 2, lvl + 1); } else { lots(x0, z0, x1, z0 + d * k, s * 2 + 1, lvl + 1); lots(x0, z0 + d * k, x1, z1, s * 2 + 2, lvl + 1); } return; }
   const r = hash(s, 2, 3), h = max(10, D * (.32 + r * r * 1.15) * (min(w, d) < 14 ? .6 : 1)), g = hash(s, 4) < .5 ? .15 : .9; tower(cx, cz, w - g, d - g, h > 34 && h < 40 ? 41 : h, s);
 }
-export function buildCity(scene, q) {
+export function buildCity(scene, q, more) {
   for (let i = 0; i < NX; i++) for (let j = 0; j < NZ; j++) {
     const x0 = X0 + i * PX + AV / 2, x1 = x0 + PX - AV, z0 = Z0 + j * PZ + ST / 2, z1 = z0 + PZ - ST, s = i * 997 + j * 31 + 11;
     if (inPark(i, j)) continue;
@@ -56,8 +56,8 @@ export function buildCity(scene, q) {
   bridge(-1); bridge(1);
   // Far shores: cheap silhouettes that give the horizon depth
   far = true; for (let k = 0; k < (q ? 1500 : 800); k++) { const sd = k % 2 ? 1 : -1, x = sd * (1500 + hash(k, 1, 8) ** 1.5 * 1500), z = (hash(k, 2, 8) - .5) * 4600, n = hash(floor(z / 230), sd, 4), h = 14 + hash(k, 3, 8) ** 2 * (60 + 260 * n * n), w = 18 + hash(k, 4, 8) * 34; box(x, -3, z, w, h, w * (.6 + hash(k, 5, 8) * .8), h > 60 ? 2 : 1, jig(PAL[k % PAL.length], hash(k, 6, 8)), k); }
-  for (let k = 0; k < (q ? 700 : 350); k++) { const sd = k % 2 ? 1 : -1, z = sd * (1750 + hash(k, 1, 18) * 1300), x = (hash(k, 2, 18) - .5) * 5200, h = 16 + hash(k, 3, 18) ** 2 * (60 + 230 * hash(floor(x / 260), sd, 14) ** 2), w = 20 + hash(k, 4, 18) * 36; box(x, -3, z, w, h, w, h > 60 ? 2 : 1, jig(PAL[k % PAL.length], hash(k, 6, 18)), k); } far = false;
-  bake(); facades(scene); ground(scene); props(scene, q); return { lamps, trees };
+  for (let k = 0; k < (q ? 420 : 220); k++) { const sd = -1, z = sd * (1750 + hash(k, 1, 18) * 1300), x = (hash(k, 2, 18) - .5) * 5200, h = 16 + hash(k, 3, 18) ** 2 * (60 + 230 * hash(floor(x / 260), sd, 14) ** 2), w = 20 + hash(k, 4, 18) * 36; box(x, -3, z, w, h, w, h > 60 ? 2 : 1, jig(PAL[k % PAL.length], hash(k, 6, 18)), k); } far = false;
+  more?.({ box, solid, lamps }); bake(); facades(scene); ground(scene); props(scene, q); return { lamps, trees };
 }
 function lantern(x, z) { // the landmark in the middle: a stepped tower with a burning glass crown
   const c = [.38, .2, .3], g = [.72, .5, .34]; let y = 0; for (const [w, h] of [[58, 40], [46, 60], [36, 70], [26, 60]]) { box(x, y, z, w, h, w * .8, 2, c, 5); solid(x, y, z, w, h, w * .8, 1); box(x, y + h - 1.4, z, w + 1.2, 1.4, w * .8 + 1.2, 0, g); rim(x, y + h, z, w, w * .8, g); for (const a of [-1, 1]) for (const b of [-1, 1]) box(x + a * (w / 2 - 1.5), y + h, z + b * (w * .4 - 1.5), 2.2, 5, 2.2, 0, g); y += h; }
@@ -145,7 +145,7 @@ function ground(scene) {
     if(N.y<.5)c=vec3(.22,.15,.24)*(.6+.7*b);
     float L;c=lit(c,N,P,b,L)+em;gl_FragColor=vec4(haze(c,P),1.);}` })));
   const w = new THREE.Mesh(new THREE.PlaneGeometry(12000, 12000).rotateX(-PI / 2).translate(0, WATER, 0), mat({ vertexShader: v, fragmentShader: `varying vec3 P,Nn;void main(){vec3 V=P-cameraPosition;float d=length(V);V/=d;float k=1./(1.+d*.004);vec4 a=texture2D(brush,P.xz/vec2(64.,23.)+time*vec2(.006,.011)),b=texture2D(brush,P.zx/vec2(17.,41.)-time*vec2(.009,.005));vec2 w=((a.rg-.5)*.34+(b.br-.5)*.26)*(.35+.65*k);vec3 N=normalize(vec3(w.x*.7,1.,w.y));vec3 R=reflect(V,N);R.y=abs(R.y);float f=.1+.9*pow(1.-max(dot(-V,N),0.),4.);vec3 c=mix(vec3(.03,.035,.13),skyBase(R)*.75,f);c*=1.+(.45*a.r-.22)*k;
-    float g=max(dot(normalize(R.xz),normalize(sun.xz)),0.);float gl=pow(g,26.)*smoothstep(.52,.62,b.r+(a.b-.5)*.4)*smoothstep(.7,.0,R.y);c+=M[6]*gl*.9;bool land=abs(P.x)>1440.+40.*sin(P.z*.004)||abs(P.z)>1720.;if(land)c=vec3(.07,.045,.13);gl_FragColor=vec4(haze(c,P),1.);}` })); scene.add(w);
+    float g=max(dot(normalize(R.xz),normalize(sun.xz)),0.);float gl=pow(g,26.)*smoothstep(.52,.62,b.r+(a.b-.5)*.4)*smoothstep(.7,.0,R.y);c+=M[6]*gl*.9;bool land=abs(P.x)>1440.+40.*sin(P.z*.004)||P.z<-1720.;if(land)c=vec3(.07,.045,.13);gl_FragColor=vec4(haze(c,P),1.);}` })); scene.add(w);
 }
 export const chunked = (list, f) => { const m = new Map(); for (const o of list) { const k = floor(o[0] / CH) + ',' + floor(o[2] / CH); (m.get(k) || m.set(k, []).get(k)).push(o); } for (const l of m.values()) f(l); };
 function props(scene, q) {
@@ -184,4 +184,4 @@ export function ray(o, d, L, pad = 0) { // nearest box along a line; returns {t,
   let best = L, B = null, ax = 0; around(o.x + d.x * L / 2, o.z + d.z * L / 2, max(abs(d.x), abs(d.z)) * L / 2 + 1, b => { let t0 = 0, t1 = best, a = -1; for (let k = 0; k < 3; k++) { const e = 'xyz'[k], p = o[e], v = d[e], lo = b[e + '0'] - pad, hi = b[e + '1'] + pad; if (abs(v) < 1e-9) { if (p < lo || p > hi) return; continue; } let u = (lo - p) / v, w = (hi - p) / v; if (u > w) { const s = u; u = w; w = s; } if (u > t0) { t0 = u; a = k; } if (w < t1) t1 = w; if (t0 > t1) return; } if (a >= 0 && t0 < best) { best = t0; B = b; ax = a; } }); return B ? { t: best, b: B, k: 'xyz'[ax] } : null;
 }
 export const landHere = (x, z) => abs(x) < NX * PX / 2 + 14 && abs(z) < NZ * PZ / 2 + 14;
-export function floorAt(x, y, z, r = .3) { let h = landHere(x, z) ? 0 : -1e3; around(x, z, r, b => { if (b.y1 <= y + .6 && b.y1 > h && x > b.x0 - r && x < b.x1 + r && z > b.z0 - r && z < b.z1 + r) h = b.y1; }); return h; }
+export function floorAt(x, y, z, r = .3) { let h = landHere(x, z) ? 0 : earth.land(x, z); around(x, z, r, b => { if (b.y1 <= y + .6 && b.y1 > h && x > b.x0 - r && x < b.x1 + r && z > b.z0 - r && z < b.z1 + r) h = b.y1; }); return h; }
