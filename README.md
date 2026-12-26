@@ -75,14 +75,16 @@ size per rank is `heroSize()` and the muscle build is `muscle()`.
 
 **To play, open `duskline/duskline.html`.** It is one offline file.
 
-A third-person swinging game in a painted city at sunset: six timed routes,
-sixty lanterns, wall running, dives, air bursts and zips. Everything (city,
+A third-person swinging game in a painted city: six timed routes against a
+rival, four kinds of repeatable job, tricks and combos, levels, eight outfits,
+sixty lanterns, a glide, slow time and four skies. Everything (city,
 hero, textures, music) is generated in code, with no image or model files.
 
-- `look.js`: brush texture, sunset lighting and haze (`PAINT`), sky, final image pass
+- `look.js`: brush texture, skies (`SKIES`), lighting and haze (`PAINT`), final image pass with reflections
 - `city.js`: city plan, colliders, baked sunlight, building, street, tree and car shaders
-- `hero.js`: the hero's sculpted body (`PARTS`), skeleton, poses (`POSE`) and scarf
-- `main.js`: movement, camera, routes (`ROUTES`), HUD, sound and input
+- `hero.js`: the hero's sculpted body (`PARTS`), skeleton, poses (`POSE`), scarf, wings and outfits (`FITS`)
+- `extras.js`: airship, steam vents, weather, job beacons, balloons and Magpie the rival
+- `main.js`: movement, camera, routes (`ROUTES`), jobs (`JOBS`), tricks and levels, HUD, sound and input
 
 Swings are guided arcs along your heading (`hook()` and the `swing` branch of
 `step()`), not a free pendulum. After editing, run `duskline/build.mjs` (see its
