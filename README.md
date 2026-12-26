@@ -92,3 +92,21 @@ hero, textures, music) is generated in code, with no image or model files.
 Swings are guided arcs along your heading (`hook()` and the `swing` branch of
 `step()`), not a free pendulum. After editing, run `duskline/build.mjs` (see its
 header) to repack the single file.
+
+## Emberwing (separate project, in `emberwing/`)
+
+**To play, open `emberwing/emberwing.html`.** It is one offline file.
+
+A third-person dragon game. You hatch with a 25 cm wingspan in a world gone
+dark, eat lights to grow through five ages, hide from a shadow serpent while you
+are small, and hunt it down once you span 185 m. The island never changes size;
+only you do. Everything is generated in code, with no image, model or sound files.
+
+- `look.js`: night to sunrise palettes (`DAY`), lighting, haze, sky, final image pass
+- `world.js`: height field, nested ground rings, plant layers (`scatter()`), solid things (`solids()`)
+- `creatures.js`: the dragon and its eight eggs (`EGGS`), the Hollow, glooms, sparks, ribbons
+- `main.js`: ages and pacing (`AGES`), upgrades (`GIFTS`), flight, hunting, the last fight, HUD, sound, input
+
+Plants are placed on the graphics card from a small random texture, and
+`solids()` repeats the same sums in JavaScript, so change both together. After
+editing, run `emberwing/build.mjs` (see its header) to repack the single file.
