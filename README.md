@@ -144,5 +144,9 @@ The terrain sums exist twice, in GLSL (`LAND`) and in JavaScript (`samp()`,
 - Space switches a god between flying and the board. Typing `godmode` in the menu (or tapping the title seven times) unlocks both.
 - Ramps sit off to the sides of the run, never pull you in, and are solid from the side and back. `fit()` in `mountain.js` is the one ramp surface that both the drawing and the physics use. The middle is always clear.
 - Rock and snow relief is painted once at start by the graphics card (`BAKE` in `look.js`). `Post` adds ambient occlusion and contact shadows, except on Low.
+- **Heroes**: Silver Surfer, Thor, Doctor Strange, Ghost Rider, Moon Knight, Magneto and Static. Click attacks, hold **F** for the second attack, number keys use the powers listed at the top left. The ring in the middle of the screen is where everything goes; it turns red on a target.
+- **Flying as a hero**: **S** stops you and you stay stopped (low down, you land and stand). Hold **Shift** while stopped to power up, let go to launch. **W**, **E** or **Space** just flies off. On a phone, use the Stop button.
+- **Hammer**: click throws it, it flies wherever you look, click again calls it back.
+- `coldfall/heroes.js` is the roster: looks, attacks and powers. Add an entry there to add a hero.
 - `coldfall/gods.js` holds the powers. The world bend is in `look.js` (`BEND`), applied to every material.
 - Silver Surfer and Thor are Marvel characters. This is a personal fan project, so rename them before any public release.
