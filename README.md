@@ -138,7 +138,7 @@ The terrain sums exist twice, in GLSL (`LAND`) and in JavaScript (`samp()`,
 - **Build ahead of you** (keys 1 to 4, or the Ramp button on a phone): ramp, mega ramp, rail, loop.
 - **Combos**: hold Q on snow to manual, change grabs mid air, transfer between rails. Every new trick in a combo adds to the multiplier, up to x60, and a live combo makes the board faster.
 - **T for tricks** (Trick button on a phone): hold it and the game jumps, picks a trick that fits your air time from a book of 27, lands it, then manuals until the next one. Tap it on a rail for 8 more slides. Doing it by hand scores more.
-- **Ascension**: four trials in one ride (25 different tricks in one combo, a 2,500 m grind combo, 1,200 km/h on the board, a 10,000,000 point combo). A crash costs one trial. Finishing unlocks two characters.
+- **Ascension**: four trials in one ride (25 different tricks in one combo, a 2,500 m grind combo, 1,200 km/h on the board, a 10,000,000 point combo). A crash costs one trial. The other way in is god speed: hold a course's target for one second on the board (First Drop 1,220 km/h, Five Eyes 1,300, White Wall 1,200, High Wire 1,450, Wolfpack 1,350, Summit to Lake 1,350; `GODSPEED` in `main.js`). The menu can switch this off, or lock the gods again. Finishing unlocks two characters.
 - **Silver Surfer**: click fires a beam, hold F grabs and throws planets, 1 smashes two planets, 2 bends the world, 3 opens a black hole.
 - **Thor**: click throws the hammer, hold F for lightning, 1 storm, 2 ground slam, 3 rainbow bridge.
 - Space switches a god between flying and the board. Typing `godmode` in the menu (or tapping the title seven times) unlocks both.
