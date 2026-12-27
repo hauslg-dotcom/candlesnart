@@ -110,3 +110,22 @@ only you do. Everything is generated in code, with no image, model or sound file
 Plants are placed on the graphics card from a small random texture, and
 `solids()` repeats the same sums in JavaScript, so change both together. After
 editing, run `emberwing/build.mjs` (see its header) to repack the single file.
+
+## Coldfall (separate project, in `coldfall/`)
+
+**To play, open `coldfall/coldfall.html`.** It is one offline file.
+
+A third-person speed game on one 12 km mountain. Skydive from a plane, fly a
+wingsuit through the clouds, land on a snowboard without losing speed, and snipe
+in slow motion while steering the bullet. Nine missions plus free ride.
+Everything is generated in code, with no image, model or sound files.
+
+- `look.js`: times of day (`TIMES`), lighting, volumetric clouds, sun shadows, final image pass and scope
+- `mountain.js`: height field (`raise()`), run and canyon lines, snow and rock shading, trees and rocks
+- `rider.js`: sculpted rider, poses (`POSE`), outfits (`FITS`), board, wingsuit, rifle
+- `props.js`: railway and train, village, gondola, targets, machines, powder, tracks, snowfall
+- `main.js`: movement (`move()`), shooting, enemies, missions (`JOBS`), camera, HUD, sound, input
+
+The terrain sums exist twice, in GLSL (`LAND`) and in JavaScript (`samp()`,
+`solids()`), so change both together. After editing, run `coldfall/build.mjs`
+(see its header) to repack the single file.
