@@ -132,3 +132,14 @@ Everything is generated in code, with no image, model or sound files.
 The terrain sums exist twice, in GLSL (`LAND`) and in JavaScript (`samp()`,
 `solids()`), so change both together. After editing, run `coldfall/build.mjs`
 (see its header) to repack the single file.
+
+### Ascension, gods and building (Coldfall)
+
+- **Build ahead of you** (keys 1 to 4, or the Ramp button on a phone): ramp, mega ramp, rail, loop.
+- **Combos**: hold Q on snow to manual, change grabs mid air, transfer between rails. Every new trick in a combo adds to the multiplier, up to x60, and a live combo makes the board faster.
+- **Ascension**: four trials in one ride (12 different tricks in one combo, a 2,500 m grind combo, 1,200 km/h on the board, a 3,000,000 point combo). A crash costs one trial. Finishing unlocks two characters.
+- **Silver Surfer**: click fires a beam, hold F grabs and throws planets, 1 smashes two planets, 2 bends the world, 3 opens a black hole.
+- **Thor**: click throws the hammer, hold F for lightning, 1 storm, 2 ground slam, 3 rainbow bridge.
+- Space switches a god between flying and the board. Typing `godmode` in the menu (or tapping the title seven times) unlocks both.
+- `coldfall/gods.js` holds the powers. The world bend is in `look.js` (`BEND`), applied to every material.
+- Silver Surfer and Thor are Marvel characters. This is a personal fan project, so rename them before any public release.
