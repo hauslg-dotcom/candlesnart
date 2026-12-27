@@ -141,5 +141,7 @@ The terrain sums exist twice, in GLSL (`LAND`) and in JavaScript (`samp()`,
 - **Silver Surfer**: click fires a beam, hold F grabs and throws planets, 1 smashes two planets, 2 bends the world, 3 opens a black hole.
 - **Thor**: click throws the hammer, hold F for lightning, 1 storm, 2 ground slam, 3 rainbow bridge.
 - Space switches a god between flying and the board. Typing `godmode` in the menu (or tapping the title seven times) unlocks both.
+- Ramps sit off to the sides of the run, never pull you in, and are solid from the side and back. The middle is always clear.
+- Rock and snow relief is painted once at start by the graphics card (`BAKE` in `look.js`). `Post` adds ambient occlusion and contact shadows, except on Low.
 - `coldfall/gods.js` holds the powers. The world bend is in `look.js` (`BEND`), applied to every material.
 - Silver Surfer and Thor are Marvel characters. This is a personal fan project, so rename them before any public release.
