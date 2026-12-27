@@ -117,14 +117,17 @@ editing, run `emberwing/build.mjs` (see its header) to repack the single file.
 
 A third-person speed game on one 12 km mountain. Skydive from a plane, fly a
 wingsuit through the clouds, land on a snowboard without losing speed, and snipe
-in slow motion while steering the bullet. Nine missions plus free ride.
+in slow motion while steering the bullet. Kickers, boost pads and grind rails line
+the whole run, and landed tricks chain into combos that pay out as speed. Eleven
+missions plus free ride.
 Everything is generated in code, with no image, model or sound files.
 
 - `look.js`: times of day (`TIMES`), lighting, volumetric clouds, sun shadows, final image pass and scope
 - `mountain.js`: height field (`raise()`), run and canyon lines, snow and rock shading, trees and rocks
 - `rider.js`: sculpted rider, poses (`POSE`), outfits (`FITS`), board, wingsuit, rifle
 - `props.js`: railway and train, village, gondola, targets, machines, powder, tracks, snowfall
-- `main.js`: movement (`move()`), shooting, enemies, missions (`JOBS`), camera, HUD, sound, input
+- `park.js`: rails (`RAILS`), boost pads (`PADS`), slalom flags, light trails and the sonic cone
+- `main.js`: movement (`move()`, `grind()`), tricks (`trick()`, `bank()`), shooting, enemies, missions (`JOBS`), camera, HUD, sound, input
 
 The terrain sums exist twice, in GLSL (`LAND`) and in JavaScript (`samp()`,
 `solids()`), so change both together. After editing, run `coldfall/build.mjs`
