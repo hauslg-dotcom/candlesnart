@@ -150,3 +150,17 @@ The terrain sums exist twice, in GLSL (`LAND`) and in JavaScript (`samp()`,
 - `coldfall/heroes.js` is the roster: looks, attacks and powers. Add an entry there to add a hero.
 - `coldfall/gods.js` holds the powers. The world bend is in `look.js` (`BEND`), applied to every material.
 - Silver Surfer and Thor are Marvel characters. This is a personal fan project, so rename them before any public release.
+
+## Blink
+
+`blink/` is a chain of five games joined by one eye. Finish a dream, your lids close, and a huge eye opens with the next world showing through its pupil. Open `blink/blink.html`; it works offline.
+
+1. **The Mountain**: the real Coldfall, unchanged, running in a frame. Each time through the chain it plays a different mission.
+2. **Christmas Eve**: fly Santa's sleigh, dive into the light above a chimney, steer down the shaft, leave the present. Five houses, plus presents to throw.
+3. **Neon Run**: ten kilometres of banked, looping track above a night city, against five rivals.
+4. **Extinction**: ride a raptor down a canyon with a T. rex behind you.
+5. **Small Hours**: you are a toy car in a giant bedroom. Five batteries wake the alarm clock, and the alarm clock wakes you.
+
+After the last one you can go back to sleep, and every dream gets faster. Pause (Esc) can skip a dream.
+
+Files: `main.js` runs the order and the transitions, `eye.js` draws the eye, `engine.js` is picture, sky, particles, sound and controls, `kit.js` is shapes and sculpting, and each dream has its own file (`cold`, `xmas`, `neon`, `dino`, `toy`). To add a dream, write a file with the same shape and add it to `DREAMS`. `guest.js` is the small script that reports when a Coldfall mission ends. Build with `node blink/build.mjs <folder with node_modules>`, after building Coldfall.
