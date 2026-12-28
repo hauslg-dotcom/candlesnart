@@ -174,6 +174,7 @@ Open `bigone/bigone.html` in a browser. It is one offline file. You ride a board
 * **Space**: jump. In the air, tap for tricks (steering makes it a corkscrew, Shift makes it a front flip) or hold for a grab.
 * **Click**: raise your own wave in front of you. You hold three, and they refill.
 * **S**: look back at the wave. **Esc**: pause.
+* **F**: show the frame rate and what the picture is running on. It also shows while paused.
 
 Landing smoothly on a down slope builds flow, and flow raises your speed. If the wave catches you, you restart that sea, and the wave eases off a little each time.
 
