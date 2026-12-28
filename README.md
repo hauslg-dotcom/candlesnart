@@ -164,3 +164,17 @@ The terrain sums exist twice, in GLSL (`LAND`) and in JavaScript (`samp()`,
 After the last one you can go back to sleep, and every dream gets faster. Pause (Esc) can skip a dream.
 
 Files: `main.js` runs the order and the transitions, `eye.js` draws the eye, `engine.js` is picture, sky, particles, sound and controls, `kit.js` is shapes and sculpting, and each dream has its own file (`cold`, `xmas`, `neon`, `dino`, `toy`). To add a dream, write a file with the same shape and add it to `DREAMS`. `guest.js` is the small script that reports when a Coldfall mission ends. Build with `node blink/build.mjs <folder with node_modules>`, after building Coldfall.
+
+## The Big One (separate project, in `bigone/`)
+
+Open `bigone/bigone.html` in a browser. It is one offline file. You ride a board across six seas with a giant wave chasing you, and at the end you turn round and surf it.
+
+* **Pad**: steer. `[` and `]` change how much it turns.
+* **Shift**: go heavy. Hold it down the faces of waves and let go on the way up. Hold it into the water from high up to dive under and burst back out.
+* **Space**: jump. In the air, tap for tricks (steering makes it a corkscrew, Shift makes it a front flip) or hold for a grab.
+* **Click**: raise your own wave in front of you. You hold three, and they refill.
+* **S**: look back at the wave. **Esc**: pause.
+
+Landing smoothly on a down slope builds flow, and flow raises your speed. If the wave catches you, you restart that sea, and the wave eases off a little each time.
+
+Files: `sea.js` is the ocean, `props.js` is the rider, whales, serpent and rocks, `main.js` is the game, `engine.js` is picture, sound and controls, `kit.js` is shapes. The height of the sea is worked out twice, in the shader and in `sea()`, so change both together. Build with `node bigone/build.mjs <folder with node_modules>` (three 0.170.0, esbuild, @fontsource/shrikhand, @fontsource/figtree).
