@@ -27,8 +27,9 @@ export function initPicture(cv) {
     void main(){vec2 q=u-.5;float r=length(q*vec2(ar,1.)),j=fract(sin(dot(gl_FragCoord.xy,vec2(12.98,78.2))+tm)*43758.5);vec3 c=vec3(0.);float b=sp*.075*smoothstep(.10,.8,r);if(b>.0008){for(int i=0;i<8;i++)c+=ok(texture2D(tDiffuse,u-q*b*(float(i)+j)/8.).rgb);c/=8.;}else c=aa();c+=texture2D(tB,u).rgb*bs;c*=expo*tint;c=aces(c);float l=dot(c,vec3(.25,.6,.15));c=mix(vec3(l),c,sat);c*=1.-vg*smoothstep(.35,1.05,r);c=mix(c,vec3(.75,.03,.02),hurt*.7*smoothstep(.3,.95,r));c=mix(c,fc,fl);c=mix(c*12.92,1.055*pow(max(c,vec3(0.)),vec3(1./2.4))-.055,step(.0031308,c));gl_FragColor=vec4(c+(j-.5)/200.,1.);}` }); addEventListener('resize', size); size();
 }
 export function drop() { for (const t of [rt, ...dn, ...up]) t?.dispose(); rt = null; dn = []; up = []; }
-export function size() {
-  const w = innerWidth || 2, h = innerHeight || 2, L = LV[level()], k = min(devicePixelRatio || 1, 2, Math.sqrt(L[0] / (w * h))), x = max(2, w * k | 0), y = max(2, h * k | 0); G.ren.setPixelRatio(1); G.ren.setSize(x, y, false); G.cam.aspect = w / h; G.cam.updateProjectionMatrix(); fin.uniforms.ar.value = w / h; drop(); if (G.plain > 1) return;
+// riding = true keeps the screen as it is and only changes the size the world is drawn at, which is far less of a hitch
+export function size(riding) { riding = riding === true;
+  const w = innerWidth || 2, h = innerHeight || 2, L = LV[level()], k = min(devicePixelRatio || 1, 2, Math.sqrt(L[0] / (w * h))), x = max(2, w * k | 0), y = max(2, h * k | 0); G.vh = y; if (!riding) { G.ren.setPixelRatio(1); G.ren.setSize(x, y, false); } G.cam.aspect = w / h; G.cam.updateProjectionMatrix(); fin.uniforms.ar.value = w / h; drop(); if (G.plain > 1) return;
   const type = half && !G.plain ? THREE.HalfFloatType : THREE.UnsignedByteType, T = n => new THREE.WebGLRenderTarget(max(2, x >> n), max(2, y >> n), { type, depthBuffer: false }); rt = new THREE.WebGLRenderTarget(x, y, { type, samples: touch || G.plain ? 0 : L[1] }); for (let i = 1; i < 6; i++) { dn.push(T(i + 1)); if (i < 5) up.push(T(i + 1)); }
 }
 export function look(o) { LK.s = o.bloom ?? .5; LK.t = o.thr ?? 1; const u = fin.uniforms; u.expo.value = o.expo ?? 1; u.sat.value = o.sat ?? 1.05; u.vg.value = o.vg ?? .4; u.tint.value.set(...(o.tint || [1, 1, 1])); }
@@ -46,13 +47,13 @@ export const fade = dt => { G.flash = max(0, G.flash - dt * 1.8); G.hurt = max(0
 // themselves at 30 frames a second to save battery, and no setting can fix that, so then the good picture comes back.
 // It steps up in the menus only, because every step rebuilds the picture, and that is a hitch you would feel.
 let ft = [], rest = 30, good = 0, roof = 0, bad = 0, was = null; export function worse(n = 1) { const a = level(); S.lv = min(LV.length - 1, a + n); save(); return S.lv !== a; }
-export const meter = { n: 0, t: 0, slow: 0, fps: 0, hitch: 0, js: 0, cap: 0 };
+export const meter = { n: 0, t: 0, slow: 0, fps: 0, hitch: 0, js: 0, cap: 0, worst: 0, wjs: 0 };
 export function pace(raw, still) {
   if (raw < 1000) { const m = meter; m.n++; m.t += raw; if (raw > 45 && raw > (m.fps ? 2200 / m.fps : 45)) m.slow++; if (m.t > 3000) { m.fps = m.n * 1000 / m.t; m.hitch = m.slow; m.n = m.t = m.slow = 0; } }
   if (S.quality !== 'auto') return; if (rest > 0) { rest--; return; } ft.push(min(raw, 1000)); if (ft.length < (raw > 60 ? 8 : 24)) return; const m = ft.sort((a, b) => a - b)[ft.length >> 1]; ft = [];
-  if (was) { const w = was; was = null; if (m > w.m * .9 && m < 60 && m > 20.5) { if (++w.k > 1) { S.lv = w.lv; save(); meter.cap = m; roof = 0; size(); rest = 20; return; } if (worse(1)) { was = w; size(); rest = 14; return; } } }
-  if (m > max(20.5, meter.cap * 1.25)) { good = 0; if (++bad < 2 && m < 60) return; bad = 0; const a = level(); roof = max(roof, a + 1); if (worse(m > 60 ? 3 : m > 32 ? 2 : 1)) { was = { m, lv: a, k: 0 }; size(); rest = 14; } }
-  else { bad = 0; if (still && m < max(17.6, meter.cap * 1.05) && ++good > 6 && level() > max(1, roof)) { S.lv = level() - 1; save(); good = 0; size(); rest = 14; } }
+  if (was) { const w = was; was = null; if (m > w.m * .9 && m < 60 && m > 20.5) { if (++w.k > 1) { S.lv = w.lv; save(); meter.cap = m; roof = 0; size(!still); rest = 20; return; } if (worse(1)) { was = w; size(!still); rest = 14; return; } } }
+  if (m > max(20.5, meter.cap * 1.25)) { good = 0; if (++bad < 2 && m < 60) return; bad = 0; const a = level(); roof = max(roof, a + 1); if (worse(m > 60 ? 3 : m > 32 ? 2 : 1)) { was = { m, lv: a, k: 0 }; size(!still); rest = 14; } }
+  else { bad = 0; if (still && m < max(17.6, meter.cap * 1.05) && ++good > 6 && level() > max(1, roof)) { S.lv = level() - 1; save(); good = 0; size(!still); rest = 14; } }
 }
 // A first guess from the name of the chip. The menu draws the same water as the game, so it settles before you ride.
 export function bench() { const g = G.ren.getContext(), x = g.getExtension('WEBGL_debug_renderer_info'), c = G.chip = String((x && g.getParameter(x.UNMASKED_RENDERER_WEBGL)) || ''); if (S.lv == null) S.lv = /swiftshader|llvmpipe|softpipe|basic render|software/i.test(c) ? 6 : /nvidia|geforce|rtx|apple m|radeon (rx|pro)/i.test(c) ? 1 : touch ? 3 : 2; }
@@ -62,7 +63,7 @@ export class Puffs {
   constructor(scene, n = 900, add = true) { this.n = n; this.i = 0; this.d = Array.from({ length: n }, () => ({ t: 9, l: 1, p: V(), v: V(), s: 1, c: [1, 1, 1, 1], g: 0, w: 0 })); const g = this.g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3)); g.setAttribute('c', new THREE.BufferAttribute(new Float32Array(n * 4), 4)); g.setAttribute('s', new THREE.BufferAttribute(new Float32Array(n), 1)); this.m = new THREE.Points(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: add ? THREE.AdditiveBlending : THREE.NormalBlending, uniforms: { h: { value: 1 } }, vertexShader: 'attribute vec4 c;attribute float s;uniform float h;varying vec4 k;void main(){k=c;vec4 p=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*p;gl_PointSize=min(s*h/max(-p.z,.1),h*.16);}', fragmentShader: 'varying vec4 k;void main(){float r=length(gl_PointCoord-.5)*2.;if(r>1.)discard;gl_FragColor=vec4(k.rgb,k.a*pow(1.-r,1.4));}' })); this.m.frustumCulled = false; this.m.renderOrder = 5; scene.add(this.m); }
   add(p, v, s, l, c, g = 0, w = 0) { const o = this.d[this.i++ % this.n]; o.p.copy(p); o.v.copy(v); o.s = s; o.l = l; o.t = 0; o.c = c; o.g = g; o.w = w; }
   burst(p, n, sp, s, l, c, g = 9) { for (let i = 0; i < n; i++) this.add(p, V(rnd() - .5, rnd() - .3, rnd() - .5).normalize().multiplyScalar(sp * (.3 + rnd())), s * (.5 + rnd()), l * (.5 + rnd()), c, g); }
-  step(dt) { const { position: P, c: C, s: Z } = this.g.attributes; this.m.material.uniforms.h.value = G.ren.domElement.height / (2 * Math.tan(G.cam.fov * PI / 360)); this.d.forEach((o, i) => { o.t += dt; const u = o.t / o.l; if (u >= 1) { Z.setX(i, 0); return; } o.v.y -= o.g * dt; o.p.addScaledVector(o.v, dt); P.setXYZ(i, o.p.x, o.p.y, o.p.z); C.setXYZW(i, o.c[0], o.c[1], o.c[2], (o.c[3] ?? 1) * (1 - u)); Z.setX(i, o.s + o.w * o.t); }); P.needsUpdate = C.needsUpdate = Z.needsUpdate = true; }
+  step(dt) { const { position: P, c: C, s: Z } = this.g.attributes; this.m.material.uniforms.h.value = (G.vh || 600) / (2 * Math.tan(G.cam.fov * PI / 360)); this.d.forEach((o, i) => { o.t += dt; const u = o.t / o.l; if (u >= 1) { Z.setX(i, 0); return; } o.v.y -= o.g * dt; o.p.addScaledVector(o.v, dt); P.setXYZ(i, o.p.x, o.p.y, o.p.z); C.setXYZW(i, o.c[0], o.c[1], o.c[2], (o.c[3] ?? 1) * (1 - u)); Z.setX(i, o.s + o.w * o.t); }); P.needsUpdate = C.needsUpdate = Z.needsUpdate = true; }
 }
 // ---------- sound: a small synth and a step sequencer. Each dream brings its own song ----------
 export const snd = (() => {
@@ -85,8 +86,9 @@ let mo = null, mw = ''; export const ui = {
   step(dt) { if (sayT > 0 && (sayT -= dt) <= 0) $('say').classList.remove('on'); if (hintT > 0 && (hintT -= dt) <= 0) $('hint').classList.remove('on'); }, clear() { sayT = hintT = 0; $('say').classList.remove('on'); $('hint').classList.remove('on'); ui.mark(null); ui.aim(0); ui.task('');  }
 };
 export const clock = t => `${floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, '0')}`;
-// ---------- hands. The pad steering is the one approved in Coldfall, unchanged ----------
-let locked = false, lockT = -999, edge = 0, drag = null; const tb = {}, cv = () => $('c'); export const lk = (dx, dy, k) => { G.lx += dx * k; G.ly += dy * k; }, swipe = (dx, dy, k) => lk(dx, dy, k * S.sens * (1 + min(1.2, hypot(dx, dy) / 35)));
+// ---------- hands. The pad turns as far as the one approved in Coldfall; the turn is only spread more evenly over the frames ----------
+let pv = 0, pt0 = 0; // how fast the finger is going, evened out, so one late update can't jerk the turn
+let locked = false, lockT = -999, edge = 0, drag = null; const tb = {}, cv = () => $('c'); export const lk = (dx, dy, k) => { G.lx += dx * k; G.ly += dy * k; }, swipe = (dx, dy, k) => { const h = hypot(dx, dy), t = performance.now(); pv = t - pt0 > 150 ? h : pv + (h - pv) * .3; pt0 = t; lk(dx, dy, k * S.sens * (1 + min(1.2, pv / 35))); };
 export function lock() { if (touch) return; lockT = performance.now() + 250; edge = 0; try { const p = cv().requestPointerLock(); p?.catch?.(() => { }); } catch { } }
 export function hands(onPause) {
   document.addEventListener('pointerlockchange', () => { const was = locked; locked = document.pointerLockElement === cv(); lockT = performance.now(); edge = 0; if (was && !locked && G.live) onPause(); });
